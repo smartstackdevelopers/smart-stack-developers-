@@ -13,6 +13,14 @@
     { "source": "/enroll", "destination": "/careers", "permanent": true },
     { "source": "/book", "destination": "/contact", "permanent": true }
   ],
+  "rewrites": [
+    { "source": "/api/v1/:path*", "destination": "https://srv2246269.hstgr.cloud:8443/api/v1/:path*" },
+    { "source": "/admin", "destination": "/_app" },
+    { "source": "/admin/:path*", "destination": "/_app" },
+    { "source": "/insights/:slug", "destination": "/_app" },
+    { "source": "/success-stories/:slug", "destination": "/_app" },
+    { "source": "/careers/:slug", "destination": "/_app" }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
@@ -21,6 +29,10 @@
     {
       "source": "/images/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }]
+    },
+    {
+      "source": "/admin(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" }]
     },
     {
       "source": "/(.*)",

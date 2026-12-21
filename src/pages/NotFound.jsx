@@ -3,6 +3,20 @@ import Icon from '../components/Icon';
 import { Badge, Btn } from '../components/ui';
 import { SERVICES } from '../data/content';
 
+/* Shown while a page that is newer than the last build loads its content */
+export function PageLoading() {
+  return (
+    <section className="min-h-svh bg-navy pt-[150px] text-white" aria-busy="true" aria-live="polite">
+      <div className="wrap">
+        <span className="sr-only">Loading</span>
+        <div className="h-6 w-40 animate-pulse rounded bg-white/10" />
+        <div className="mt-6 h-12 w-[min(640px,90%)] animate-pulse rounded bg-white/10" />
+        <div className="mt-4 h-5 w-[min(520px,80%)] animate-pulse rounded bg-white/10" />
+      </div>
+    </section>
+  );
+}
+
 export default function NotFound() {
   return (
     <section className="bg-navy pt-[150px] pb-[110px] text-white">

@@ -4,7 +4,8 @@ import { Reveal } from '../components/motion';
 import Icon from '../components/Icon';
 import Proposal from '../components/Proposal';
 import { Badge, InsightCard, Kicker, Pills, TrustedRow } from '../components/ui';
-import { INSIGHTS, U } from '../data/content';
+import { U } from '../data/content';
+import { useLive } from '../data/live';
 
 const uniq = (a) => [...new Set(a)].sort();
 // Filter dropdown measured on the reference: 6px radius, 8×14 padding, Nunito 15px
@@ -16,12 +17,13 @@ export default function Insights() {
   const [kind, setKind] = useState(qs.get('k') || '');
   const [topic, setTopic] = useState(qs.get('t') || 'All');
   const [shown, setShown] = useState(6);
-  const feat = INSIGHTS[0];
+  const INSIGHTS = useLive('posts');
+  const feat = INSIGHTS.find((x) => x.featured) || INSIGHTS[0];
   // the featured essay also appears in the list when its topic is picked
   const list = useMemo(
     () => INSIGHTS.filter((x) => (topic === 'All' ? x !== feat : x.tp === topic) && (!kind || x.k === kind)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kind, topic]
+    [kind, topic, INSIGHTS]
   );
 
   return (
@@ -57,7 +59,7 @@ export default function Insights() {
       <div className="border-b-[0.67px] border-line bg-white">
         <div className="wrap flex min-h-16 flex-wrap items-center justify-between gap-3 py-3">
           <div className="flex flex-wrap gap-3">
-            {['All', ...INSIGHTS.map((x) => x.tp)].map((k) => (
+            {['All', ...new Set(INSIGHTS.map((x) => x.tp).filter(Boolean))].map((k) => (
               <button key={k} onClick={() => { setTopic(k); setShown(6); }} className={`rounded-[20px] border-[0.67px] px-[18px] py-2 font-body text-[15px] transition-colors ${topic === k ? 'border-accent bg-accent font-semibold text-white' : 'border-[#e5e5e5] bg-[#f8f8f8] text-[#6a6a6a] hover:border-accent hover:text-accent'}`}>{k}</button>
             ))}
           </div>

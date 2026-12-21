@@ -29,6 +29,25 @@ const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
 const hits = new Map();
 
+// The admin API on the VPS. Locally it is the API started with `npm run dev` in server/.
+const ADMIN_API = (process.env.ADMIN_API_URL || (process.env.VERCEL ? 'https://srv2246269.hstgr.cloud:8443/api/v1' : 'http://127.0.0.1:4300/api/v1')).replace(/\/+$/, '');
+
+async function saveToAdmin(d, ip) {
+  try {
+    const r = await fetch(`${ADMIN_API}/public/enquiries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Client-IP': ip || '' },
+      body: JSON.stringify({ ...d, phone: `${d.cc} ${d.phone}`.trim() }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) console.error('[contact] admin API refused the enquiry:', r.status);
+    return r.ok;
+  } catch (err) {
+    console.error('[contact] admin API not reached:', err?.name || '', err?.message || err);
+    return false;
+  }
+}
+
 function send(res, status, body) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -107,6 +126,11 @@ export default async function handler(req, res) {
   if (d.message.length < 5) fields.msg = true;
   if (Object.keys(fields).length) return send(res, 422, { ok: false, error: 'Please check the highlighted fields.', fields });
 
+  // Save the enquiry in the admin (Enquiries section). If that works, the visitor sees
+  // success even when the email below fails, because the team can still see it.
+  const saved = await saveToAdmin(d, ip);
+  const fail = (status, body) => (saved ? send(res, 200, { ok: true }) : send(res, status, body));
+
   const { SMTP_USER, SMTP_PASS } = process.env;
   // A pasted key can carry spaces, quotes or a line break: strip them.
   const RESEND_API_KEY = String(process.env.RESEND_API_KEY || '').replace(/\s+/g, '').replace(/^["']+|["']+$/g, '');
@@ -151,7 +175,7 @@ export default async function handler(req, res) {
     } catch (err) {
       console.error('[contact] Resend request failed:', err?.name || '', err?.message || err);
     }
-    return send(res, 502, { ok: false, error: 'We could not send your message. Please try again or email us directly.' });
+    return fail(502, { ok: false, error: 'We could not send your message. Please try again or email us directly.' });
   }
 
   if (!SMTP_USER || !SMTP_PASS) {
@@ -161,7 +185,7 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true, preview: true });
     }
     console.error('[contact] SMTP_USER or SMTP_PASS is missing in the Vercel environment');
-    return send(res, 503, { ok: false, error: 'Our form is offline right now. Please email us directly.' });
+    return fail(503, { ok: false, error: 'Our form is offline right now. Please email us directly.' });
   }
 
   try {
@@ -177,6 +201,6 @@ export default async function handler(req, res) {
     return send(res, 200, { ok: true });
   } catch (err) {
     console.error('[contact] sending failed:', err?.code || '', err?.message || err);
-    return send(res, 502, { ok: false, error: 'We could not send your message. Please try again or email us directly.' });
+    return fail(502, { ok: false, error: 'We could not send your message. Please try again or email us directly.' });
   }
 }

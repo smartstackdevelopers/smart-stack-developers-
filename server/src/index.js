@@ -1,0 +1,14 @@
+/* Starts the API: applies any new migrations, loads the starter content once, then listens. */
+import { config } from './config.js';
+import { migrate } from './migrate.js';
+import { seed } from './seed.js';
+import { createApp } from './app.js';
+import { db } from './db.js';
+
+await migrate();
+await seed();
+const server = createApp().listen(config.port, config.host, () => console.log(`admin API on http://${config.host}:${config.port}`));
+
+const stop = () => server.close(() => db.close().finally(() => process.exit(0)));
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);

@@ -4,7 +4,8 @@ import Proposal from '../components/Proposal';
 import { TypeLines } from '../components/motion';
 import { Btn, StoryCard } from '../components/ui';
 import { LoadMore } from './Insights';
-import { STORIES, U } from '../data/content';
+import { U } from '../data/content';
+import { useLive } from '../data/live';
 
 const uniq = (a) => [...new Set(a)].sort();
 // Static collage of the live client sites (18px radius cards, outlined caps tag)
@@ -19,7 +20,8 @@ export default function SuccessStories() {
   const [qs] = useSearchParams();
   const [f, setF] = useState({ i: qs.get('i') || '', s: qs.get('s') || '', l: qs.get('l') || '' });
   const [shown, setShown] = useState(9);
-  const list = useMemo(() => STORIES.filter((c) => (!f.i || c.i === f.i) && (!f.s || c.s.includes(f.s)) && (!f.l || c.l === f.l)), [f]);
+  const STORIES = useLive('projects');
+  const list = useMemo(() => STORIES.filter((c) => (!f.i || c.i === f.i) && (!f.s || c.s.includes(f.s)) && (!f.l || c.l === f.l)), [f, STORIES]);
   const set = (k) => (e) => { setF((o) => ({ ...o, [k]: e.target.value })); setShown(9); };
 
   return (

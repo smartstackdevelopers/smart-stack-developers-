@@ -17,5 +17,6 @@ const app = (
 // Built pages arrive as finished HTML; React takes them over without redrawing.
 // In `npm run dev` the page starts empty, so React draws it from scratch.
 const root = document.getElementById('root');
-if (root.hasChildNodes()) hydrateRoot(root, app);
+// (an element, not just the <!--app--> placeholder comment the dev page keeps)
+if (root.firstElementChild) hydrateRoot(root, app);
 else createRoot(root).render(app);

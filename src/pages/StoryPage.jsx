@@ -3,22 +3,37 @@ import Icon from '../components/Icon';
 import Proposal from '../components/Proposal';
 import { Crumbs } from '../components/Rich';
 import { Badge, Btn, CardCta, Pills, StoryCard } from '../components/ui';
-import { SERVICES, STORIES, U, servicesOfStory } from '../data/content';
-import NotFound from './NotFound';
+import Prose from '../components/Prose';
+import { LIVE, SERVICES, U, servicesOfStory } from '../data/content';
+import { useLive, useLiveItem } from '../data/live';
+import NotFound, { PageLoading } from './NotFound';
+
+// YouTube / Vimeo links play in an embedded player; anything else is treated as a video file
+function videoEmbed(url) {
+  let m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+  if (m) return `https://www.youtube-nocookie.com/embed/${m[1]}`;
+  m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (m) return `https://player.vimeo.com/video/${m[1]}`;
+  return null;
+}
 
 export default function StoryPage() {
   const { slug } = useParams();
-  const s = STORIES.find((x) => x.slug === slug);
+  const all = useLive('projects');
+  const [s, state] = useLiveItem('projects', slug, all.find((x) => x.slug === slug));
+  if (state === 'loading') return <PageLoading />;
   if (!s) return <NotFound />;
 
   const [name, sub] = s.t.split(/:\s*/);
-  const live = Boolean(s.url);
+  const live = s.l === LIVE;
   const svcs = servicesOfStory(s).map((id) => SERVICES.find((x) => x.id === id)).filter(Boolean);
   // same sector first, then the same kind of work
   const more = [
-    ...STORIES.filter((x) => x !== s && x.i === s.i),
-    ...STORIES.filter((x) => x !== s && x.i !== s.i && servicesOfStory(x).some((id) => servicesOfStory(s).includes(id))),
+    ...all.filter((x) => x.slug !== s.slug && x.i === s.i),
+    ...all.filter((x) => x.slug !== s.slug && x.i !== s.i && servicesOfStory(x).some((id) => servicesOfStory(s).includes(id))),
   ].slice(0, 3);
+  const embed = s.video ? videoEmbed(s.video) : null;
+  const story = [['The Challenge', s.challenge], ['What We Built', s.solution]].filter(([, v]) => v);
   const facts = [['Sector', s.i], ['Type', s.l], ['Year', s.y], ['Scope', s.s.join(', ')]];
 
   return (
@@ -32,7 +47,7 @@ export default function StoryPage() {
             {sub && <p className="enter enter-2 mt-2 text-[clamp(1.25rem,2vw,1.6rem)] font-medium leading-[1.3] text-hl">{sub}</p>}
             <p className="enter enter-2 mt-6 max-w-[60ch] text-[19px] leading-[30px] text-white/90">{s.d}</p>
             <div className="enter enter-3 mt-8 flex flex-wrap gap-3">
-              {live
+              {s.url
                 ? <Btn href={s.url} target="_blank" rel="noopener noreferrer" arrow>Visit the live site</Btn>
                 : <Btn to="/contact" arrow>Ask for a walkthrough</Btn>}
               <Btn to="/contact" variant="ghost">{live ? 'Start a similar project' : 'Build something like this'}</Btn>
@@ -65,10 +80,45 @@ export default function StoryPage() {
             </p>
             <div className="mt-7"><Pills items={s.s} caps /></div>
 
-            {/* a recorded walkthrough shows here once the project has one */}
+            {/* a recorded walkthrough shows here once the project has one (added in the admin) */}
             {s.video && (
               <div className="mt-10 aspect-video overflow-hidden rounded-xl bg-navy">
-                <video src={s.video} poster={U(s.img, 1200)} controls preload="none" playsInline className="h-full w-full" />
+                {embed
+                  ? <iframe src={embed} title={`${name} walkthrough video`} loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen className="h-full w-full border-0" />
+                  : <video src={s.video} poster={U(s.img, 1200)} controls preload="none" playsInline className="h-full w-full" />}
+              </div>
+            )}
+
+            {story.map(([h, text]) => (
+              <div key={h} className="mt-12">
+                <h3 className="mb-4 text-[26px] font-semibold leading-[32px] tracking-[-0.5px] text-black">{h}</h3>
+                <div className="max-w-[68ch]"><Prose text={text} /></div>
+              </div>
+            ))}
+
+            {s.results?.length > 0 && (
+              <div className="mt-12">
+                <h3 className="mb-5 text-[26px] font-semibold leading-[32px] tracking-[-0.5px] text-black">{live ? 'Results' : 'What It Does'}</h3>
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {s.results.map((r) => (
+                    <li key={r} className="flex items-start gap-3 rounded-lg border-[0.67px] border-line bg-white p-4 text-[16px] font-semibold leading-[23px] text-heading shadow-card">
+                      <Icon name="check" className="mt-0.5 h-5 w-5 shrink-0 text-accent" strokeWidth={2} />{r}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {s.gallery?.length > 0 && (
+              <div className="mt-12">
+                <h3 className="mb-5 text-[26px] font-semibold leading-[32px] tracking-[-0.5px] text-black">Screens</h3>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {s.gallery.map((g, i) => (
+                    <a key={g} href={U(g, 1600)} target="_blank" rel="noopener noreferrer" className="group block aspect-[16/10] overflow-hidden rounded-xl border-[0.67px] border-line bg-soft">
+                      <img src={U(g, 900)} alt={`${name} screen ${i + 1}`} loading="lazy" decoding="async" className="zoom-img h-full w-full object-cover object-top" />
+                    </a>
+                  ))}
+                </div>
               </div>
             )}
 

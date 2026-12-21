@@ -1,0 +1,177 @@
+/* The admin area at /admin: sign-in, the side menu, and every admin screen. */
+import { createContext, lazy, Suspense, useContext, useEffect, useState } from 'react';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import Icon from '../components/Icon';
+import { get, post, setSignedOutHandler } from './api';
+import { can } from './roles';
+import { Avatar, Button, ConfirmProvider, Input, Spinner, ToastProvider } from './ui';
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Enquiries = lazy(() => import('./pages/Enquiries'));
+const Jobs = lazy(() => import('./pages/Jobs'));
+const JobEdit = lazy(() => import('./pages/JobEdit'));
+const Applications = lazy(() => import('./pages/Applications'));
+const Posts = lazy(() => import('./pages/Posts'));
+const PostEdit = lazy(() => import('./pages/PostEdit'));
+const Projects = lazy(() => import('./pages/Projects'));
+const ProjectEdit = lazy(() => import('./pages/ProjectEdit'));
+const Media = lazy(() => import('./pages/Media'));
+const Users = lazy(() => import('./pages/Users'));
+const Audit = lazy(() => import('./pages/Audit'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Profile = lazy(() => import('./pages/Profile'));
+
+const AuthCtx = createContext(null);
+export const useAuth = () => useContext(AuthCtx);
+
+const NAV = [
+  ['Overview', [['dashboard', '/admin', 'chart', 'Dashboard']]],
+  ['Sales', [['enquiries', '/admin/enquiries', 'msg', 'Enquiries']]],
+  ['Hiring', [['jobs', '/admin/jobs', 'users', 'Job posts'], ['applications', '/admin/applications', 'file', 'Applications']]],
+  ['Content', [['posts', '/admin/posts', 'layers', 'Blog / Insights'], ['projects', '/admin/projects', 'star', 'Projects'], ['media', '/admin/media', 'image', 'Media library']]],
+  ['Administration', [['users', '/admin/users', 'user', 'Team & roles'], ['audit', '/admin/audit', 'clock', 'Activity log'], ['settings', '/admin/settings', 'shield', 'Settings']]],
+];
+
+function Login({ onDone }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    setErr(''); setBusy(true);
+    try { const r = await post('/auth/login', { email, password }); setPassword(''); onDone(r.user); }
+    catch (x) { setErr(x.message); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="flex min-h-svh items-center justify-center bg-[#05193b] p-4">
+      <form onSubmit={submit} className="w-full max-w-[400px] rounded-2xl bg-white p-8 shadow-2xl" noValidate>
+        <div className="mb-6 flex items-center gap-3">
+          <img src="/images/brand/logo-mark-160.png" alt="" className="h-10 w-10" width="40" height="40" />
+          <div><p className="text-[17px] font-bold text-[#0f1f36]">Smart Stack Admin</p><p className="text-[13px] text-[#66758a]">Sign in to manage the website</p></div>
+        </div>
+        <div className="grid gap-4">
+          <Input label="Email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+          <Input label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          {err && <p role="alert" className="rounded-lg bg-[#fde9e7] px-3 py-2.5 text-[13px] font-medium text-[#b0352a]">{err}</p>}
+          <Button type="submit" variant="primary" loading={busy} className="w-full">Sign in</Button>
+        </div>
+        <p className="mt-6 text-center text-[12px] text-[#98a4b3]">Private area. Activity is recorded.</p>
+      </form>
+    </div>
+  );
+}
+
+function Shell({ children }) {
+  const { user, signOut } = useAuth();
+  const [open, setOpen] = useState(false);
+  const loc = useLocation();
+  useEffect(() => setOpen(false), [loc.pathname]);
+  const groups = NAV.map(([g, items]) => [g, items.filter(([k]) => can(user, k))]).filter(([, items]) => items.length);
+
+  const side = (
+    <nav aria-label="Admin" className="flex h-full flex-col">
+      <Link to="/admin" className="flex items-center gap-3 px-5 py-5">
+        <img src="/images/brand/logo-mark-160.png" alt="" className="h-8 w-8" width="32" height="32" />
+        <span className="leading-tight"><span className="block text-[15px] font-bold text-white">Smart Stack</span><span className="block text-[11px] tracking-[1.5px] text-[#8fb3df] uppercase">Admin</span></span>
+      </Link>
+      <div className="flex-1 overflow-y-auto px-3 pb-4">
+        {groups.map(([g, items]) => (
+          <div key={g} className="mt-4">
+            <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[1px] text-[#6f8cb3] uppercase">{g}</p>
+            {items.map(([k, to, ic, label]) => (
+              <NavLink key={k} to={to} end={to === '/admin'} className={({ isActive }) => `mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${isActive ? 'bg-accent text-white' : 'text-[#c9d6e8] hover:bg-white/8 hover:text-white'}`}>
+                <Icon name={ic} className="h-[18px] w-[18px]" />{label}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </div>
+      <a href="/" target="_blank" rel="noopener" className="mx-3 mb-4 flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-[13px] font-medium text-[#c9d6e8] hover:bg-white/8 hover:text-white">
+        <Icon name="ext" className="h-4 w-4" />View website
+      </a>
+    </nav>
+  );
+
+  return (
+    <div className="min-h-svh bg-[#f4f6fa] font-sans text-[#1d2b3f]">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] bg-[#05193b] lg:block">{side}</aside>
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-[264px] bg-[#05193b] shadow-2xl">{side}</aside>
+        </div>
+      )}
+      <div className="lg:pl-[248px]">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#e3e8ef] bg-white/90 px-4 backdrop-blur sm:px-6">
+          <Button variant="ghost" size="sm" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Icon name="menu" className="h-5 w-5" /></Button>
+          <span className="hidden text-[13px] text-[#66758a] lg:block">Smart Stack Developers · Admin</span>
+          <div className="flex items-center gap-2">
+            <Link to="/admin/profile" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-[#f1f4f8]">
+              <Avatar name={user.name} />
+              <span className="hidden leading-tight sm:block"><span className="block text-[13px] font-semibold">{user.name}</span><span className="block text-[11px] text-[#66758a]">{user.roleLabel}</span></span>
+            </Link>
+            <Button variant="ghost" size="sm" onClick={signOut}>Sign out</Button>
+          </div>
+        </header>
+        <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:py-8">
+          <Suspense fallback={<div className="flex justify-center py-24 text-accent"><Spinner className="h-7 w-7" /></div>}>{children}</Suspense>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function Guard({ section, children }) {
+  const { user } = useAuth();
+  return can(user, section) ? children : <Navigate to="/admin" replace />;
+}
+
+export default function AdminApp() {
+  const [user, setUser] = useState(undefined); // undefined = still checking
+  const nav = useNavigate();
+
+  useEffect(() => {
+    document.title = 'Admin | Smart Stack Developers';
+    let m = document.querySelector('meta[name="robots"]');
+    if (!m) { m = document.createElement('meta'); m.name = 'robots'; document.head.appendChild(m); }
+    m.content = 'noindex, nofollow';
+    setSignedOutHandler(() => setUser(null));
+    // not signed in (or the API is unreachable, which the sign-in form then reports)
+    get('/auth/me').then((r) => setUser(r.user)).catch(() => setUser(null));
+  }, []);
+
+  const signOut = async () => { await post('/auth/logout').catch(() => {}); setUser(null); nav('/admin'); };
+
+  if (user === undefined) return <div className="flex min-h-svh items-center justify-center bg-[#05193b] text-white"><Spinner className="h-8 w-8" /></div>;
+  if (!user) return <Login onDone={setUser} />;
+
+  return (
+    <AuthCtx.Provider value={{ user, setUser, signOut }}>
+      <ToastProvider>
+        <ConfirmProvider>
+          <Shell>
+            <Routes>
+              <Route index element={<Dashboard />} />
+              <Route path="enquiries" element={<Guard section="enquiries"><Enquiries /></Guard>} />
+              <Route path="jobs" element={<Guard section="jobs"><Jobs /></Guard>} />
+              <Route path="jobs/:id" element={<Guard section="jobs"><JobEdit /></Guard>} />
+              <Route path="applications" element={<Guard section="applications"><Applications /></Guard>} />
+              <Route path="posts" element={<Guard section="posts"><Posts /></Guard>} />
+              <Route path="posts/:id" element={<Guard section="posts"><PostEdit /></Guard>} />
+              <Route path="projects" element={<Guard section="projects"><Projects /></Guard>} />
+              <Route path="projects/:id" element={<Guard section="projects"><ProjectEdit /></Guard>} />
+              <Route path="media" element={<Guard section="media"><Media /></Guard>} />
+              <Route path="users" element={<Guard section="users"><Users /></Guard>} />
+              <Route path="audit" element={<Guard section="audit"><Audit /></Guard>} />
+              <Route path="settings" element={<Guard section="settings"><Settings /></Guard>} />
+              <Route path="profile" element={<Profile />} />
+              <Route path="*" element={<Navigate to="/admin" replace />} />
+            </Routes>
+          </Shell>
+        </ConfirmProvider>
+      </ToastProvider>
+    </AuthCtx.Provider>
+  );
+}

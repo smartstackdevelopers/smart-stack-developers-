@@ -34,4 +34,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), devApi()],
   define: { __SITE_URL__: JSON.stringify(SITE_URL) },
   build: { manifest: true },
+  // admin API (server/, `npm run dev` there) in local development; on Vercel a rewrite does this
+  server: { proxy: { '/api/v1': { target: process.env.ADMIN_API_DEV || 'http://127.0.0.1:4300', changeOrigin: false } } },
 });

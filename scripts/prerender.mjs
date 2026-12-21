@@ -22,7 +22,7 @@ const manifest = JSON.parse(await readFile(join(dist, '.vite', 'manifest.json'),
 const PAGE_SRC = [
   [/^\/$/, null], [/^\/about$/, 'About'], [/^\/how-we-work$/, 'HowWeWork'], [/^\/what-we-do$/, 'WhatWeDo'],
   [/^\/success-stories$/, 'SuccessStories'], [/^\/insights$/, 'Insights'], [/^\/careers$/, 'Careers'], [/^\/contact$/, 'Contact'],
-  [/^\/services\//, 'ServicePage'], [/^\/success-stories\//, 'StoryPage'], [/^\/insights\//, 'ArticlePage'], [/.*/, 'NotFound'],
+  [/^\/services\//, 'ServicePage'], [/^\/success-stories\//, 'StoryPage'], [/^\/insights\//, 'ArticlePage'], [/^\/careers\//, 'JobPage'], [/.*/, 'NotFound'],
 ];
 const chunkFiles = (src, seen = new Set()) => {
   const entry = manifest[src];
@@ -53,6 +53,11 @@ for (const route of routes) {
   await writeFile(file, await page(route));
 }
 await writeFile(join(dist, '404.html'), await page('/404'));
+// An empty page that starts the app in the browser: used for /admin, and for posts,
+// projects and jobs added in the admin since this build (see the rewrites in vercel.json).
+await writeFile(join(dist, '_app.html'), template
+  .replace('<!--head-->', '<title>Smart Stack Developers</title>\n  <meta name="robots" content="noindex, nofollow" />')
+  .replace('<!--preload-->', '').replace('<!--app-->', ''));
 
 const today = new Date().toISOString().slice(0, 10);
 const prio = (r) => (r === '/' ? '1.0' : r.split('/').length === 2 ? '0.8' : '0.7');
@@ -64,6 +69,7 @@ ${routes.map((r) => `  <url><loc>${SITE}${r === '/' ? '/' : r}</loc><lastmod>${t
 await writeFile(join(dist, 'robots.txt'), `User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /admin
 
 Sitemap: ${SITE}/sitemap.xml
 `);

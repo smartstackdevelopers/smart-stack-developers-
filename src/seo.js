@@ -1,7 +1,8 @@
 /* Page titles, descriptions and structured data for every route.
    The same function feeds the pre-rendered HTML (build time) and the browser (page changes). */
-import { CO, INSIGHTS, SERVICES, STORIES, U } from './data/content';
-import { ARTICLE_BODIES, SERVICE_DETAILS } from './data/details';
+import { CO, INSIGHTS, JOBS, SERVICES, STORIES, U } from './data/content';
+import { SERVICE_DETAILS } from './data/details';
+import BODIES from './data/bodies.json';
 
 // Absolute site address for canonical links, the sitemap and social cards.
 // On Vercel it follows the production domain, so it moves with the domain.
@@ -68,6 +69,7 @@ export function allRoutes() {
     ...SERVICES.map((s) => `/services/${s.id}`),
     ...STORIES.map((s) => `/success-stories/${s.slug}`),
     ...INSIGHTS.map((a) => `/insights/${a.slug}`),
+    ...JOBS.map((j) => `/careers/${j.slug}`),
   ];
 }
 
@@ -105,12 +107,12 @@ export function seoFor(pathname) {
   m = path.match(/^\/insights\/([^/]+)$/);
   if (m) {
     const a = INSIGHTS.find((x) => x.slug === m[1]);
-    const b = ARTICLE_BODIES[m[1]];
+    const b = BODIES[m[1]];
     if (a && b) {
       return {
         title: b.seoTitle.includes('|') ? b.seoTitle : b.seoTitle + brand, desc: b.desc, path, image: U(a.img, 1200), type: 'article', published: iso(a.date),
         ld: [
-          { '@type': 'Article', headline: a.t, description: b.desc, image: [U(a.img, 1200)], datePublished: iso(a.date), dateModified: iso(a.date), inLanguage: 'en-GB',
+          { '@type': 'Article', headline: a.t, description: b.desc, image: [U(a.img, 1200)], datePublished: iso(a.date), dateModified: b.updated || iso(a.date), inLanguage: 'en-GB',
             author: { '@id': ORG_ID }, publisher: { '@id': ORG_ID }, mainEntityOfPage: `${SITE}${path}`, keywords: a.tags.join(', '), articleSection: a.tp },
           crumbs([home, ['Insights', '/insights'], [a.tp, path]]),
           faqPage(b.faqs),
@@ -134,6 +136,28 @@ export function seoFor(pathname) {
       };
     }
   }
+
+  m = path.match(/^\/careers\/([^/]+)$/);
+  if (m) {
+    const j = JOBS.find((x) => x.slug === m[1]);
+    if (j) {
+      const remote = /remote/i.test(j.workType || '');
+      return {
+        title: `${j.title} (${j.location})` + brand, desc: (j.summary || `${j.title} at ${CO.name}.`).slice(0, 300), path, image: OG, type: 'website',
+        ld: [
+          { '@type': 'JobPosting', title: j.title, description: j.summary || j.title, datePosted: j.posted, ...(j.closesAt ? { validThrough: j.closesAt } : {}),
+            employmentType: String(j.employmentType || '').toUpperCase().replace(/[\s-]+/g, '_'), hiringOrganization: { '@id': ORG_ID, name: CO.name, sameAs: `${SITE}/` },
+            ...(remote ? { jobLocationType: 'TELECOMMUTE', applicantLocationRequirements: { '@type': 'Country', name: j.location } } : { jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: j.location, addressCountry: 'GB' } } }),
+            directApply: true, url: `${SITE}${path}` },
+          crumbs([home, ['Careers', '/careers'], [j.title, path]]),
+        ],
+      };
+    }
+  }
+
+  // added in the admin after the last build: the page itself loads it, search engines get it after the next build
+  m = path.match(/^\/(insights|success-stories|careers)\/[^/]+$/);
+  if (m) return { title: NAMES[`/${m[1]}`] + brand, desc: PAGES[`/${m[1]}`][1], path, image: OG, type: 'website', ld: [], noindex: true };
 
   return { title: 'Page Not Found' + brand, desc: 'The page you are looking for does not exist or has moved.', path, image: OG, type: 'website', ld: [], noindex: true };
 }

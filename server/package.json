@@ -1,0 +1,28 @@
+{
+  "name": "smartstack-admin-api",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Admin API for the Smart Stack Developers website: login, enquiries, hiring, blog, projects, media",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "migrate": "node src/migrate.js",
+    "create-admin": "node scripts/create-admin.js",
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\""
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.2",
+    "pg": "^8.16.0",
+    "sharp": "^0.34.3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.6"
+  }
+}

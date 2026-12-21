@@ -1,6 +1,8 @@
+import snapshot from './snapshot.json';
+
 // Image helper: local paths ("/images/...") are used as-is; anything else is a
 // free-licence Unsplash photo id (hotlinked).
-export const U = (id, w = 1200) => (id.startsWith('/') ? id : `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`);
+export const U = (id, w = 1200) => (!id ? '' : id.startsWith('/') || /^https?:\/\//.test(id) ? id : `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`);
 const B = (f) => `/images/brand/${f}`;
 
 /* Company details, from smartstackdevelopers.com */
@@ -104,63 +106,14 @@ export const COMMITMENTS = [
   ['msg', 'Reply in 1 Day', 'From a senior engineer'],
 ];
 
-/* Projects from smartstackdevelopers.com/work.
+/* Projects and guides are edited in the admin (/admin). Each build copies the published
+   ones into snapshot.json (scripts/pull-content.mjs); pages also refresh them live.
    "Live client site" = real client in production. "Product demo" = a build for a realistic scenario. */
-const LIVE = 'Live client site';
-const DEMO = 'Product demo';
-export const STORIES = [
-  { t: 'SVS Midlands: Detailing & Vehicle Specialists', i: 'Automotive', s: ['Website', 'AI Features', 'APIs'], l: LIVE, y: 2025, img: B('case-svs.webp'), url: 'https://svsmidlands.co.uk/',
-    d: 'A premium Wolverhampton site for independent vehicle specialists, with AI-powered estimated quotes, a car visualiser to preview finishes and DVLA-connected reg-plate lookup.' },
-  { t: 'CSSG UK: Commercial Services Platform', i: 'Facilities', s: ['Website', 'Content Architecture'], l: LIVE, y: 2025, img: B('case-cssg.webp'), url: 'https://cssguk.co.uk/',
-    d: 'Marketing site for a multi-trade facilities group: property care, cleaning, waste and security, structured so buyers can find the right service fast.' },
-  { t: 'Anchor Housing: Lettings & Community Site', i: 'Housing', s: ['Website', 'Product UX'], l: LIVE, y: 2025, img: B('case-anchor.webp'), url: 'https://anchorhousingltd.com/',
-    d: 'A trusted housing brand presence with property discovery, community storytelling and clear paths for applicants and partners.' },
-  { t: 'Complete Care Support: Care Services Site', i: 'Healthcare', s: ['Website', 'Accessibility'], l: LIVE, y: 2025, img: B('case-completecare.webp'), url: 'https://completecaresupport.com/',
-    d: 'A warm, accessible website for domiciliary care: companionship, personal care and clinical support explained with clarity and dignity.' },
-  { t: 'FleetDispatch AI: Live Job & Van Orchestration', i: 'Logistics', s: ['AI Agent', 'Dispatch', 'Maps'], l: DEMO, y: 2026, img: B('demo-fleet.webp'),
-    d: 'An AI dispatch agent reads new jobs, matches vans by ETA and capacity, and posts confirmed runs back to ops, with a human override lane for exceptions.' },
-  { t: 'FieldKit: Engineer Job & Proof App', i: 'Field Operations', s: ['Mobile App', 'Offline-First'], l: DEMO, y: 2026, img: B('demo-field.webp'),
-    d: 'An iOS and Android app with an offline queue, arrive/depart, before/after photo proof and sync to the office CRM.' },
-  { t: 'ClinicLine AI: Voice Triage & Booking', i: 'Healthcare', s: ['AI Agent', 'Voice', 'Calendar'], l: DEMO, y: 2026, img: B('demo-clinic.webp'),
-    d: 'A voice agent answers calls, triages urgency with clinic rules, offers the next slots and books into the practice calendar, escalating red flags to a nurse.' },
-  { t: 'ClauseExtract: Contract Intelligence', i: 'Professional Services', s: ['AI Tool', 'Documents'], l: DEMO, y: 2026, img: B('demo-doc.webp'),
-    d: 'Upload a contract and the tool extracts parties, dates, renewals and liabilities, flags risky clauses and exports to CRM or a review pack.' },
-  { t: 'ViewReady AI: Buyer Qualification Agent', i: 'Property', s: ['AI Agent', 'WhatsApp', 'CRM'], l: DEMO, y: 2026, img: '1460925895917-afdab827c52f',
-    d: 'An agent greets portal leads on web chat or WhatsApp, qualifies budget, timeline and mortgage status, and only books viewings for sales-ready buyers.' },
-  { t: 'Table & Tome: Restaurant Brand + Booking', i: 'Hospitality', s: ['Website', 'Booking UX'], l: DEMO, y: 2025, img: '1530521954074-e64f6810b32d',
-    d: 'A neighbourhood restaurant site that sells the room as hard as the plate: menus, events and online table booking wired to their diary.' },
-  { t: 'SignalBoard: Ops Anomaly Copilot', i: 'SaaS', s: ['AI Tool', 'Analytics'], l: DEMO, y: 2026, img: '1551288049-bebda4e38f71',
-    d: 'An AI copilot watches KPIs, surfaces anomalies in plain English and proposes the next action: approve, snooze or escalate to a human.' },
-  { t: 'ResidentGo: Tenant Self-Serve App', i: 'Housing', s: ['Mobile App', 'Resident UX'], l: DEMO, y: 2026, img: '1511707171634-5f897ff02aa9',
-    d: 'Rent status, maintenance requests with photos and push updates, cutting routine calls while keeping dignity and clarity.' },
-  { t: 'HireDesk: Car Rental Management System', i: 'Automotive', s: ['Business System', 'Fleet Ops'], l: DEMO, y: 2026, img: '1761587941453-bd1790225d52',
-    d: 'Back office for fleet inventory, availability calendar, contracts, deposits, damage logging and revenue, so every car’s status is in one place.' },
-  { t: 'DriveNow: Car Rental Customer App', i: 'Automotive', s: ['Mobile App', 'Booking'], l: DEMO, y: 2026, img: '1512941937669-90a1b58e7e9c',
-    d: 'Vehicle search, date selection, digital paperwork and pickup instructions, synced to HireDesk on the ops side.' },
-  { t: 'ChairFlow: Barber Management App', i: 'Retail', s: ['Mobile App', 'Appointments'], l: DEMO, y: 2026, img: '1559526324-593bc073d938',
-    d: 'Chair schedules, client profiles, deposit holds, a walk-in queue and SMS reminders, built for a busy shop floor.' },
-  { t: 'PulseClub: Gym Operations System', i: 'Fitness', s: ['Business System', 'Memberships'], l: DEMO, y: 2026, img: '1522071820081-009f0129c71c',
-    d: 'One system for members, class timetables, access check-in and staff notes, so the front desk stops juggling tabs.' },
-  { t: 'SmileOps: Dental Practice System', i: 'Healthcare', s: ['Business System', 'Practice Ops'], l: DEMO, y: 2026, img: '1576091160550-2173dba999ef',
-    d: 'Appointments, treatment plans, patient notes and automated recall SMS, with clear handoffs between front desk and chair.' },
-  { t: 'StayBoard: Boutique Hotel PMS', i: 'Hospitality', s: ['Business System', 'Bookings'], l: DEMO, y: 2026, img: '1504150558240-0b4fd8946624',
-    d: 'Room status, guest check-in, housekeeping tasks and channel bookings, sized for a boutique property, not an enterprise suite.' },
-  { t: 'ChargeYard: EV Fleet Charging Ops', i: 'Energy', s: ['Business System', 'Scheduling'], l: DEMO, y: 2026, img: '1558494949-ef010cbdcc31',
-    d: 'Charge-point map, state of charge per vehicle and scheduled overnight windows, so the fleet is ready at 06:00 without peak-rate waste.' },
-  { t: 'AI Receptionist: Voice & Booking Agent', i: 'AI Agents', s: ['AI Agent', 'Voice'], l: DEMO, y: 2026, img: '1677442135703-1787eea5ce01',
-    d: 'Answers calls, qualifies intent, books appointments and hands complex cases to humans with full transcripts.' },
-  { t: 'WhatsApp AI Agent: Sales & Support', i: 'AI Agents', s: ['AI Agent', 'WhatsApp'], l: DEMO, y: 2026, img: '1674027444485-cec3da58eef4',
-    d: 'Answers FAQs, captures leads, shares availability and escalates when a human should take over.' },
-  { t: 'Facebook & Instagram AI Agents', i: 'AI Agents', s: ['AI Agent', 'Social'], l: DEMO, y: 2026, img: '1526628953301-3e589a6a8b74',
-    d: 'Inbox agents for Messenger and Instagram DMs that reply, route and draft responses with approval before sending.' },
-  { t: 'Email & SMS AI Agents', i: 'AI Agents', s: ['AI Agent', 'Email & SMS'], l: DEMO, y: 2026, img: '1607799279861-4dd421887fb3',
-    d: 'Reminders, nurture sequences, support triage and compliant opt-out handling across email and SMS.' },
-];
-
-// URL slug for each project page: /success-stories/<slug>
-const slugify = (s) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-STORIES.forEach((s) => { s.slug = slugify(s.t.split(':')[0]); });
-
+export const LIVE = 'Live client site';
+export const STORIES = snapshot.projects;
+export const INSIGHTS = snapshot.posts;
+export const JOBS = snapshot.jobs;
+export const SITE_SETTINGS = snapshot.settings;
 // which service each project tag belongs to, to link projects and services both ways
 const TAG_SERVICE = {
   Website: 'web', 'Content Architecture': 'web', 'Product UX': 'web', Accessibility: 'web', 'Booking UX': 'web', 'Resident UX': 'web',
@@ -168,27 +121,11 @@ const TAG_SERVICE = {
   APIs: 'software', 'Business System': 'software', 'Mobile App': 'software', Dispatch: 'software', 'Offline-First': 'software', Analytics: 'software',
 };
 export const servicesOfStory = (s) => [...new Set(s.s.map((t) => TAG_SERVICE[t]).filter(Boolean))];
-export const storiesOfService = (id) => {
-  const own = STORIES.filter((s) => servicesOfStory(s).includes(id));
+export const storiesOfService = (id, list = STORIES) => {
+  const own = list.filter((s) => servicesOfStory(s).includes(id));
   // services without their own projects show the live client work instead
-  return (own.length ? own : STORIES.filter((s) => s.l === LIVE)).sort((a, b) => (b.l === LIVE) - (a.l === LIVE));
+  return (own.length ? own : list.filter((s) => s.l === LIVE)).sort((a, b) => (b.l === LIVE) - (a.l === LIVE));
 };
-
-/* Articles from smartstackdevelopers.com/blog */
-export const INSIGHTS = [
-  { slug: 'ai-automation-uk-sme-guide', svc: 'ai', t: 'AI Automation for UK SMEs: A Practical Buyer’s Guide', k: 'Featured Guide', tp: 'AI & Automation', date: '2 Jul 2026', read: '10 min read', tags: ['AI automation', 'UK SMEs', 'AI governance'],
-    d: 'Learn how to choose a worthwhile AI automation use case, assess suppliers, control data risk and move from a small pilot to a dependable business process.', img: '1677442135703-1787eea5ce01' },
-  { slug: 'website-development-cost-uk', svc: 'web', t: 'Website Development Cost in the UK: A Buyer’s Planning Guide', k: 'Buyer Guide', tp: 'Website Development', date: '4 Jul 2026', read: '10 min read', tags: ['Website cost', 'Web development'],
-    d: 'Understand what drives UK website development cost, what a scoped quote should contain and how to budget for content, accessibility, hosting and ongoing care.', img: '1460925895917-afdab827c52f' },
-  { slug: 'bespoke-software-vs-saas', svc: 'software', t: 'Bespoke Software vs SaaS: A UK Buyer’s Decision Guide', k: 'Buyer Guide', tp: 'Software Development', date: '5 Jul 2026', read: '10 min read', tags: ['Bespoke software', 'SaaS'],
-    d: 'Decide whether to configure SaaS, integrate existing products or commission bespoke software using a balanced framework for value, risk and ownership.', img: '1515879218367-8466d910aaa4' },
-  { slug: 'seo-aeo-geo-uk-business-guide', svc: 'seo', t: 'SEO, AEO and GEO for UK Businesses: One Practical Search Guide', k: 'Buyer Guide', tp: 'Search', date: '7 Jul 2026', read: '10 min read', tags: ['SEO', 'AEO', 'GEO'],
-    d: 'Build one durable search strategy for classic results, direct answers and AI-assisted discovery without chasing unsupported tactics or stuffing keywords.', img: '1551288049-bebda4e38f71' },
-  { slug: 'digital-marketing-social-media-cost-uk', svc: 'marketing', t: 'Digital Marketing and Social Media Cost in the UK', k: 'Buyer Guide', tp: 'Digital Marketing', date: '8 Jul 2026', read: '10 min read', tags: ['Marketing cost', 'Social media'],
-    d: 'A practical guide to agency, freelancer, content and paid-media budgeting, with planning ranges and safeguards for choosing accountable support.', img: '1542744173-8e7e53415bb0' },
-  { slug: 'software-testing-qa-launch-checklist', svc: 'qa', t: 'Software Testing and QA: A Practical Launch Checklist', k: 'Checklist', tp: 'Quality Assurance', date: '9 Jul 2026', read: '11 min read', tags: ['Software testing', 'Website launch'],
-    d: 'A risk-based launch guide that turns requirements into evidence, tests critical journeys, and prepares rollback, monitoring and ownership.', img: '1550751827-4bd374c3f58b' },
-];
 
 /* Testimonials published on smartstackdevelopers.com */
 export const QUOTES = [

@@ -2,7 +2,10 @@ import { Reveal, TypeLines } from '../components/motion';
 import Accordion from '../components/Accordion';
 import Faq from '../components/Faq';
 import { Badge, Btn, Hero, Tile } from '../components/ui';
+import ApplyForm from '../components/ApplyForm';
+import JobList from '../components/JobList';
 import { CO, U } from '../data/content';
+import { useLive, useSettings } from '../data/live';
 
 /* Copy from smartstackdevelopers.com/enroll ("Join the network") */
 const STATS = [['5 days', 'CV review turnaround'], ['Paid', 'Trial tasks for strong fits'], ['Global', 'Remote-first delivery'], ['Senior', 'Lead oversight on every pod']];
@@ -36,13 +39,15 @@ const FAQ = {
 };
 
 export default function Careers() {
+  const jobs = useLive('jobs');
+  const settings = useSettings();
   return (
     <>
       <Hero bg={U('1690378820474-b468b8ee64d3', 1800)}>
         <div className="enter enter-1"><Badge>Join the Network</Badge></div>
         <h1 className="mt-3 mb-6 text-[clamp(2.4rem,4.4vw,3.75rem)] font-semibold leading-[1.05] tracking-[-2px]"><TypeLines lines={['Build With a Senior', 'Delivery Studio']} colors={['', 'text-hl']} /></h1>
         <p className="enter enter-2 mb-8 max-w-[60ch] text-[20px] leading-8 text-white/90">Developers, marketers, designers, QA specialists, SEO consultants and delivery leads can apply to join client work worldwide, with clear briefs and senior oversight.</p>
-        <div className="enter enter-3 flex flex-wrap gap-3"><Btn href="#apply" arrow>Apply now</Btn><Btn to="/what-we-do" variant="ghost">See our services</Btn></div>
+        <div className="enter enter-3 flex flex-wrap gap-3"><Btn href={jobs.length ? '#roles' : '#apply'} arrow>{jobs.length ? `See ${jobs.length} open role${jobs.length > 1 ? 's' : ''}` : 'Apply now'}</Btn><Btn to="/what-we-do" variant="ghost">See our services</Btn></div>
         <dl className="enter enter-4 mt-12 grid max-w-[900px] grid-cols-2 gap-6 border-t border-white/15 pt-8 md:grid-cols-4">
           {STATS.map(([b, l]) => <div key={l}><dt className="text-[30px] font-semibold leading-none tracking-[-1px]">{b}</dt><dd className="mt-2 text-[15px] leading-[21px] text-white/75">{l}</dd></div>)}
         </dl>
@@ -57,6 +62,16 @@ export default function Careers() {
           </Reveal>
         </div>
       </section>
+
+      {jobs.length > 0 && (
+        <section id="roles" className="scroll-mt-20 pb-[90px]">
+          <div className="wrap">
+            <h2 className="h-sec text-black">Open Roles</h2>
+            <p className="mt-2.5 mb-[30px] max-w-[80ch] text-[18px] leading-7 text-black">Current positions. Not the right fit? Send a general application below.</p>
+            <JobList jobs={jobs} />
+          </div>
+        </section>
+      )}
 
       <section className="bg-soft py-[90px]">
         <div className="wrap">
@@ -79,12 +94,14 @@ export default function Careers() {
             <Reveal><p className="mb-8 text-[18px] leading-7 text-white/85">A direct path from application to live client work.</p></Reveal>
             <Reveal><Accordion dark items={STEPS} defaultOpen={0} /></Reveal>
           </div>
-          <Reveal delay={1} className="self-start border-[0.67px] border-white/15 bg-white/5 p-8">
-            <h3 className="text-[26px] font-semibold leading-[32px]">Send your CV. We read every one.</h3>
-            <p className="mt-3 text-[18px] leading-7 text-white/80">Tell us what you do best and attach a CV or portfolio PDF. Strong applicants are matched to live client work worldwide.</p>
-            <Btn href={`mailto:${CO.email}?subject=Join%20the%20network`} className="mt-7" arrow>Email your CV</Btn>
-            <p className="mt-4 font-body text-[14px] text-white/60">{CO.email}</p>
-          </Reveal>
+          <div className="self-start">
+            {settings.careers?.open === false ? (
+              <div className="border-[0.67px] border-white/15 bg-white/5 p-8">
+                <h3 className="text-[26px] font-semibold leading-[32px]">Applications are paused</h3>
+                <p className="mt-3 text-[18px] leading-7 text-white/80">We are not taking new applications right now. Please check back soon, or email <a className="underline" href={`mailto:${CO.email}`}>{CO.email}</a>.</p>
+              </div>
+            ) : <ApplyForm />}
+          </div>
         </div>
       </section>
       <Faq {...FAQ} />

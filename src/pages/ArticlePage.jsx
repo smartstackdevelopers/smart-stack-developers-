@@ -2,43 +2,28 @@ import { Link, useParams } from 'react-router-dom';
 import Accordion from '../components/Accordion';
 import Icon from '../components/Icon';
 import Proposal from '../components/Proposal';
-import { Crumbs, Rich } from '../components/Rich';
+import Prose, { anchor } from '../components/Prose';
+import { Crumbs } from '../components/Rich';
 import { Badge, Btn, InsightCard, Pills } from '../components/ui';
-import { INSIGHTS, SERVICES, U } from '../data/content';
-import { ARTICLE_BODIES } from '../data/details';
-import NotFound from './NotFound';
-
-// heading id for the "In this guide" links
-export const anchor = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-function Block({ b }) {
-  const [type, val] = b;
-  if (type === 'h2') return <h2 id={anchor(val)} className="mt-12 mb-4 scroll-mt-28 text-[clamp(1.5rem,2.3vw,1.9rem)] font-semibold leading-[1.25] tracking-[-0.5px] text-black">{val}</h2>;
-  if (type === 'h3') return <h3 className="mt-8 mb-3 text-[21px] font-semibold leading-[28px] text-heading">{val}</h3>;
-  if (type === 'ul' || type === 'ol') {
-    const Tag = type;
-    return (
-      <Tag className={`my-5 grid gap-2.5 pl-0 ${type === 'ol' ? '[counter-reset:li]' : ''}`}>
-        {val.map((x) => (
-          <li key={x} className={`relative pl-7 text-[17px] leading-[28px] text-heading ${type === 'ol'
-            ? 'before:absolute before:left-0 before:font-semibold before:text-accent before:[counter-increment:li] before:content-[counter(li)"."]'
-            : 'before:absolute before:left-1.5 before:top-[12px] before:h-1.5 before:w-1.5 before:rounded-full before:bg-accent'}`}><Rich text={x} /></li>
-        ))}
-      </Tag>
-    );
-  }
-  return <p className="my-5 text-[17px] leading-[29px] text-heading"><Rich text={val} /></p>;
-}
+import { SERVICES, U } from '../data/content';
+import BODIES from '../data/bodies.json';
+import { useLive, useLiveItem } from '../data/live';
+import { toBlocks } from '../lib/mdlite';
+import NotFound, { PageLoading } from './NotFound';
 
 export default function ArticlePage() {
   const { slug } = useParams();
-  const a = INSIGHTS.find((x) => x.slug === slug);
-  const body = ARTICLE_BODIES[slug];
-  if (!a || !body) return <NotFound />;
+  const all = useLive('posts');
+  const card = all.find((x) => x.slug === slug);
+  // the build-time copy draws first; the latest published version replaces it
+  const [a, state] = useLiveItem('posts', slug, card && BODIES[slug] ? { ...card, ...BODIES[slug] } : null);
+  if (state === 'loading') return <PageLoading />;
+  if (!a) return <NotFound />;
 
+  const body = { blocks: toBlocks(a.body), faqs: a.faqs || [] };
   const toc = body.blocks.filter(([t]) => t === 'h2').map(([, v]) => v);
   const svc = SERVICES.find((s) => s.id === a.svc);
-  const more = INSIGHTS.filter((x) => x.slug !== slug).slice(0, 3);
+  const more = all.filter((x) => x.slug !== slug).slice(0, 3);
   const half = Math.ceil(body.faqs.length / 2);
   const toItems = (list) => list.map(([q, ans]) => ({ title: q, body: ans }));
 
@@ -67,7 +52,7 @@ export default function ArticlePage() {
       <section className="py-14">
         <div className="wrap max-w-[1100px]! grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_280px]">
           <article className="min-w-0 max-w-[72ch]">
-            {body.blocks.map((b, i) => <Block key={i} b={b} />)}
+            <Prose blocks={body.blocks} />
             <div className="mt-10"><Pills items={a.tags} /></div>
           </article>
 

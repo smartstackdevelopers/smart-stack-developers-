@@ -16,6 +16,8 @@ const ServicePage = lazy(() => import('./pages/ServicePage'));
 const StoryPage = lazy(() => import('./pages/StoryPage'));
 const ArticlePage = lazy(() => import('./pages/ArticlePage'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const JobPage = lazy(() => import('./pages/JobPage'));
+const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 // warm the other pages once the browser is idle, so later clicks feel instant
 const warm = () => {
@@ -49,7 +51,7 @@ function ScrollManager() {
   return null;
 }
 
-export default function App() {
+function Site() {
   useEffect(() => {
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 2000));
     idle(warm);
@@ -73,6 +75,7 @@ export default function App() {
           <Route path="/insights" element={<Insights />} />
           <Route path="/insights/:slug" element={<ArticlePage />} />
           <Route path="/careers" element={<Careers />} />
+          <Route path="/careers/:slug" element={<JobPage />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -80,5 +83,15 @@ export default function App() {
       </main>
       <Footer />
     </>
+  );
+}
+
+/* The admin area has its own layout and code, downloaded only when /admin is opened */
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/admin/*" element={<Suspense fallback={<div className="min-h-svh bg-navy" />}><AdminApp /></Suspense>} />
+      <Route path="*" element={<Site />} />
+    </Routes>
   );
 }
