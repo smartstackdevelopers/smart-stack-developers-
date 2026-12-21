@@ -11,10 +11,11 @@ import { EMAIL_RE } from '../src/util.js';
 let muted = false;
 const out = new Writable({ write(chunk, enc, cb) { if (!muted) process.stdout.write(chunk, enc); cb(); } });
 const rl = createInterface({ input: process.stdin, output: out, terminal: true });
+// The question is readline's own prompt (text written before it was wiped when readline
+// redrew the line); typing is muted only after the prompt is on screen.
 const ask = (q, hidden = false) => new Promise((resolve) => {
-  process.stdout.write(q);
+  rl.question(q, (a) => { muted = false; if (hidden) process.stdout.write('\n'); resolve(a.trim()); });
   muted = hidden;
-  rl.question('', (a) => { muted = false; if (hidden) process.stdout.write('\n'); resolve(a.trim()); });
 });
 
 try {
