@@ -1,0 +1,79 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import Header from './components/Header';
+import Footer from './components/Footer';
+import Home from './pages/Home';
+
+// inner pages load on demand, so the home page downloads only its own code
+const About = lazy(() => import('./pages/About'));
+const HowWeWork = lazy(() => import('./pages/HowWeWork'));
+const WhatWeDo = lazy(() => import('./pages/WhatWeDo'));
+const SuccessStories = lazy(() => import('./pages/SuccessStories'));
+const Insights = lazy(() => import('./pages/Insights'));
+const Careers = lazy(() => import('./pages/Careers'));
+const Contact = lazy(() => import('./pages/Contact'));
+
+// warm the other pages once the browser is idle, so later clicks feel instant
+const warm = () => {
+  import('./pages/About'); import('./pages/HowWeWork'); import('./pages/WhatWeDo'); import('./pages/SuccessStories');
+  import('./pages/Insights'); import('./pages/Careers'); import('./pages/Contact');
+};
+
+const TITLES = {
+  '/': 'Smart Stack Developers | Websites, AI & Custom Software',
+  '/about': 'About | Smart Stack Developers',
+  '/how-we-work': 'How We Work | Smart Stack Developers',
+  '/what-we-do': 'What We Do | Smart Stack Developers',
+  '/success-stories': 'Success Stories | Smart Stack Developers',
+  '/insights': 'Insights | Smart Stack Developers',
+  '/careers': 'Join the Network | Smart Stack Developers',
+  '/contact': 'Contact Us | Smart Stack Developers',
+};
+
+/* Scroll to top on page change, or to #anchor when present */
+function ScrollManager() {
+  const { pathname, hash, search } = useLocation();
+  useEffect(() => {
+    document.title = TITLES[pathname] || TITLES['/'];
+    if (hash) {
+      // jump to the anchor, then again once images have shifted the layout
+      const jump = () => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      const t1 = setTimeout(jump, 60);
+      const t2 = setTimeout(jump, 600);
+      return () => { clearTimeout(t1); clearTimeout(t2); };
+    }
+    window.scrollTo(0, 0);
+  }, [pathname, hash, search]);
+  return null;
+}
+
+export default function App() {
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 2000));
+    idle(warm);
+  }, []);
+
+  return (
+    <>
+      <ScrollManager />
+      <Header />
+      <main>
+        {/* navy placeholder matches the page heroes, so there is no white flash while a page loads */}
+        <Suspense fallback={<div className="min-h-svh bg-navy" />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/how-we-work" element={<HowWeWork />} />
+          <Route path="/what-we-do" element={<WhatWeDo />} />
+          <Route path="/success-stories" element={<SuccessStories />} />
+          <Route path="/insights" element={<Insights />} />
+          <Route path="/careers" element={<Careers />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="*" element={<Home />} />
+        </Routes>
+        </Suspense>
+      </main>
+      <Footer />
+    </>
+  );
+}

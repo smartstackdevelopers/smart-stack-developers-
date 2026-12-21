@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+/* Design tokens measured from the reference site at 1366px */
+@theme {
+  --color-navy: #05193b;        /* hero, FAQ */
+  --color-navy-2: #0b1b33;      /* story card dark area */
+  --color-navy-3: #011c37;      /* footer tiles */
+  --color-navy-line: rgba(255, 255, 255, 0.15);
+  --color-foot: #02182c;        /* footer */
+  --color-band: #0d3f8a;        /* success stories band */
+  --color-accent: #0a76db;
+  --color-accent-d: #0862b8;
+  --color-hl: #7fb6f1;          /* highlighted words on dark */
+  --color-gold: #7fb6f1;
+  --color-soft: #f6f8fb;
+  --color-soft-2: #f7f9fc;
+  --color-tint: #e9f4ff;
+  --color-tint-2: #ecf6ff;
+  --color-proposal: #f2f7ff;
+  --color-line: #e1e9ef;
+  --color-field: #8a94a3;
+  --color-ink: #0d0d0d;
+  --color-heading: #223554;
+  --color-muted: #637680;
+  --color-muted-dark: #bdc5cd;
+  --font-sans: "Inter", system-ui, arial, sans-serif;
+  --font-head: "Inter", system-ui, arial, sans-serif;
+  --font-body: "Nunito", system-ui, arial, sans-serif;
+  --shadow-card: 0 2px 12px 0 rgba(10, 48, 86, 0.07);
+  --shadow-form: 0 20px 45px -10px rgba(0, 0, 0, 0.25);
+  --shadow-badge: 5.4px 1.35px 6px 0 rgba(10, 118, 219, 0.1);
+  /* motion tokens read from the reference stylesheet */
+  --ease-ref: cubic-bezier(.65, 0, .35, 1);
+  --ease-out-soft: cubic-bezier(.22, .61, .36, 1);
+  --ease-panel: cubic-bezier(.22, 1, .36, 1);
+  --ease-slide: cubic-bezier(.25, .85, .25, 1);
+  --animate-blink: blink .9s step-end infinite;
+  --animate-bob: bob 5s ease-in-out infinite;
+  --animate-fade-up: megaFadeIn .25s ease both;
+  @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  @keyframes megaFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+
+/* Keyframes used from plain CSS and inline styles. They live outside @theme because
+   Tailwind only keeps @theme keyframes that an --animate-* token refers to. */
+@keyframes fadeUpIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes riseIn { from { transform: translateY(10px); } to { transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes kenBurns { from { transform: scale(1.08); } to { transform: scale(1); } }
+@keyframes floatGlow { 0%, 100% { transform: translate(0) scale(1); } 50% { transform: translate(30px, -24px) scale(1.08); } }
+@keyframes scrollDot { 0% { opacity: 0; transform: translateY(0); } 20%, 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(64px); } }
+@keyframes ringFill { from { stroke-dashoffset: var(--ring-len); } to { stroke-dashoffset: 0; } }
+
+/* Full-width content with 60px side gutters (20px on phones), like the reference */
+@utility wrap {
+  width: 100%;
+  max-width: 1480px;
+  margin-inline: auto;
+  padding-inline: 20px;
+  @media (width >= 768px) { padding-inline: 40px; }
+  @media (width >= 1024px) { padding-inline: 60px; }
+}
+
+/* Section heading: 44px / 55px, weight 600 */
+@utility h-sec {
+  font-family: var(--font-head);
+  font-size: clamp(1.75rem, 3.25vw, 2.75rem);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  [id] { scroll-margin-top: 76px; }
+  body { @apply font-sans text-ink bg-white antialiased overflow-x-hidden; line-height: 1.3; }
+  h1, h2, h3, h4, h5 { @apply font-head; line-height: 1.2; }
+  p, li, dd, blockquote, label, input, textarea, select { font-family: var(--font-body); }
+  input::placeholder, textarea::placeholder { color: #9aa3b0; }
+}
+
+.select-field {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23637680' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+}
+
+/* Keyboard focus ring, as on the reference: 3px accent outline, 2px away */
+:where(a, button, [tabindex]):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+:where(input, select, textarea):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
+/* Hero entrance: kicker, copy, actions and figure fade up one after another (0.6s, 10px) */
+.enter { opacity: 0; animation: fadeUpIn .6s var(--ease-ref) forwards; }
+.enter-1 { animation-delay: .1s; }
+.enter-2 { animation-delay: .35s; }
+.enter-3 { animation-delay: .55s; }
+.enter-4 { animation-delay: .7s; }
+.enter-fade { opacity: 0; animation: fadeIn .7s var(--ease-ref) .8s forwards; }
+.enter-rise { animation: riseIn .8s var(--ease-ref) .35s both; }
+
+/* Accordions: content panels open with grid rows (0.4s, soft ease) and fade in */
+.acc-panel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .4s var(--ease-panel), opacity .3s; }
+.acc-panel.open { grid-template-rows: 1fr; opacity: 1; }
+.acc-panel > div { overflow: hidden; min-height: 0; }
+/* FAQ variant: plain 0.25s ease-in-out height change */
+.acc-panel.faq { opacity: 1; transition: grid-template-rows .25s ease-in-out; }
+
+/* Image zoom used across cards: 3% over 0.55s */
+.zoom-img { transition: transform .55s; }
+.group:hover .zoom-img, .group:focus-within .zoom-img { transform: scale(1.03); }
+
+/* Duotone tint over card images that clears on hover */
+.tint { position: relative; overflow: hidden; }
+.tint::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #0a1940; mix-blend-mode: color; transition: opacity .45s; }
+.group:hover .tint::after, .group:focus-within .tint::after { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .enter, .enter-fade { opacity: 1; }
+  .group:hover .zoom-img, .group:focus-within .zoom-img { transform: none; }
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48" fill="none">
+  <g>
+    <rect x="2" y="4" width="40" height="40" rx="11" fill="#2563eb"/>
+    <path d="M10 15.5 22 10l12 5.5-12 5.5z" fill="#fff"/>
+    <path d="M10 23.5l12 5.5 12-5.5" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M10 31l12 5.5L34 31" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>
+  </g>
+  <text x="54" y="27" font-family="Inter, Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#0d1117" letter-spacing="-.4">Smart Stack</text>
+  <text x="55" y="42" font-family="Inter, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#2563eb" letter-spacing="3.2">DEVELOPERS</text>
+</svg>
