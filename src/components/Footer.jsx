@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon';
 import Logo from './Logo';
-import { CO, COMMITMENTS, SERVICES } from '../data/content';
+import TechLogo, { brandColor, FOOTER_STACK } from './TechLogo';
+import { CO, SERVICES } from '../data/content';
 
 const COLS = [
-  ['Services', SERVICES.map((s) => [s.short, `/what-we-do#${s.id}`])],
+  ['Services', SERVICES.map((s) => [s.short, `/services/${s.id}`])],
   ['Studio', [['Work', '/success-stories'], ['About', '/about'], ['How We Work', '/how-we-work'], ['Insights', '/insights'], ['Contact', '/contact'], ['Join the Network', '/careers']]],
 ];
 
@@ -67,11 +68,12 @@ export default function Footer() {
             </li>
           </ul>
 
-          <h3 className="mt-14 mb-[18px] text-[21.8px] font-bold leading-[27px] tracking-[-0.44px] text-[#fbfaf2]">Our Commitments</h3>
-          <ul className="flex flex-wrap gap-4">
-            {COMMITMENTS.map(([ic, t]) => (
-              <li key={t} className="flex h-[109px] w-[141px] flex-col items-center justify-center gap-2.5 rounded-lg bg-navy-3 px-4 py-4 text-center font-sans text-[13px] font-semibold leading-4 text-white">
-                <Icon name={ic} className="h-7 w-7 text-hl" strokeWidth={1.6} />{t}
+          <h3 className="mt-14 mb-[18px] text-[21.8px] font-bold leading-[27px] tracking-[-0.44px] text-[#fbfaf2]">Technologies We Build With</h3>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-3 sm:flex sm:flex-wrap sm:gap-4">
+            {FOOTER_STACK.map((t) => (
+              <li key={t} style={{ '--brand': brandColor(t) }} className="group flex h-[96px] flex-col items-center justify-center gap-2.5 rounded-lg bg-navy-3 px-3 text-center font-sans text-[13px] font-semibold leading-4 text-white transition-colors duration-300 hover:bg-[#1c2d4a] sm:h-[109px] sm:w-[141px]">
+                <TechLogo name={t} className="h-8 w-8 text-white transition-[color,transform] duration-300 group-hover:scale-110 group-hover:text-[var(--brand)]" title="" />
+                {t}
               </li>
             ))}
           </ul>

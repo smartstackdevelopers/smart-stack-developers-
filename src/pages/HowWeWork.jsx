@@ -10,17 +10,17 @@ import { U } from '../data/content';
 
 /* Operating principles and delivery process, from smartstackdevelopers.com */
 const METHOD = [
-  ['Weekly Demos', 'Deployable progress each week. We report what shipped, not what is in progress, so you always know where the project stands.', '/images/brand/case-svs-live.jpg'],
-  ['Small Senior Pods', 'Three to five experienced people on a project, with a senior lead you speak to directly. Fewer handoffs, faster decisions.', '/images/brand/service-software.jpg'],
-  ['You Own Everything', 'Code, cloud and IP transfer to you from the start. No vendor lock-in, and documentation you can hand to any team.', '/images/brand/case-anchor.jpg'],
-  ['AI With Oversight', 'Where we use AI, there is evaluation, logging and a named person accountable for the result. People stay in control of sensitive decisions.', '/images/brand/ai-command-center.jpg'],
+  ['Weekly Demos', 'Deployable progress each week. We report what shipped, not what is in progress, so you always know where the project stands.', '/images/brand/case-svs-live.webp'],
+  ['Small Senior Pods', 'Three to five experienced people on a project, with a senior lead you speak to directly. Fewer handoffs, faster decisions.', '/images/brand/service-software.webp'],
+  ['You Own Everything', 'Code, cloud and IP transfer to you from the start. No vendor lock-in, and documentation you can hand to any team.', '/images/brand/case-anchor.webp'],
+  ['AI With Oversight', 'Where we use AI, there is evaluation, logging and a named person accountable for the result. People stay in control of sensitive decisions.', '/images/brand/ai-command-center.webp'],
 ];
 const IND = [
-  ['heart', 'Healthcare', 'Care services sites, clinic voice agents and practice systems, explained with clarity and dignity.', ['Care Websites', 'Voice Triage', 'Booking', 'Recalls', 'Accessibility'], '/images/brand/case-completecare.jpg', 'Healthcare'],
-  ['cart', 'Automotive', 'Premium sites with AI quotes and DVLA lookup, plus hire desks and customer rental apps.', ['AI Quotes', 'Reg Lookup', 'Fleet Ops', 'Bookings', 'Mobile Apps'], '/images/brand/case-svs.jpg', 'Automotive'],
-  ['globe', 'Property & Housing', 'Lettings sites, tenant self-serve apps and buyer qualification agents that save hours every week.', ['Listings UX', 'Tenant App', 'Lead Qualify', 'Repairs', 'CRM Sync'], '/images/brand/case-anchor.jpg', 'Housing'],
+  ['heart', 'Healthcare', 'Care services sites, clinic voice agents and practice systems, explained with clarity and dignity.', ['Care Websites', 'Voice Triage', 'Booking', 'Recalls', 'Accessibility'], '/images/brand/case-completecare.webp', 'Healthcare'],
+  ['cart', 'Automotive', 'Premium sites with AI quotes and DVLA lookup, plus hire desks and customer rental apps.', ['AI Quotes', 'Reg Lookup', 'Fleet Ops', 'Bookings', 'Mobile Apps'], '/images/brand/case-svs.webp', 'Automotive'],
+  ['globe', 'Property & Housing', 'Lettings sites, tenant self-serve apps and buyer qualification agents that save hours every week.', ['Listings UX', 'Tenant App', 'Lead Qualify', 'Repairs', 'CRM Sync'], '/images/brand/case-anchor.webp', 'Housing'],
   ['plane', 'Hospitality', 'Restaurant brands with online booking and lightweight hotel systems sized for boutique properties.', ['Table Booking', 'Menus CMS', 'Room Status', 'Housekeeping', 'Channels'], '1504150558240-0b4fd8946624', 'Hospitality'],
-  ['layers', 'Logistics & Field Ops', 'Dispatch agents, engineer job apps and EV charging consoles for teams that work on the move.', ['AI Dispatch', 'Offline App', 'Photo Proof', 'Maps', 'Scheduling'], '/images/brand/demo-fleet.jpg', 'Logistics'],
+  ['layers', 'Logistics & Field Ops', 'Dispatch agents, engineer job apps and EV charging consoles for teams that work on the move.', ['AI Dispatch', 'Offline App', 'Photo Proof', 'Maps', 'Scheduling'], '/images/brand/demo-fleet.webp', 'Logistics'],
 ];
 const MODELS = [['zap', 'Discovery Sprint', 'From £8k, scope and plan'], ['target', 'Full Build', '£15k to £75k+'], ['refresh', 'Ongoing Retainer', 'Growth, SEO and care'], ['users', 'Senior Pod', 'Three to five people']];
 

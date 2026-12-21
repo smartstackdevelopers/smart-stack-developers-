@@ -9,10 +9,10 @@ import { STORIES, U } from '../data/content';
 const uniq = (a) => [...new Set(a)].sort();
 // Static collage of the live client sites (18px radius cards, outlined caps tag)
 const COLLAGE = [
-  ['/images/brand/case-svs.jpg', 'SVS Midlands', 'Automotive', 'left-0 top-[60px] w-[48%] h-[300px]'],
-  ['/images/brand/case-cssg.jpg', 'CSSG UK', 'Facilities', 'right-0 top-0 w-[48%] h-[260px]'],
-  ['/images/brand/case-anchor.jpg', 'Anchor Housing', 'Housing', 'left-0 bottom-0 w-[48%] h-[190px]'],
-  ['/images/brand/case-completecare.jpg', 'Complete Care Support', 'Care', 'right-0 bottom-[30px] w-[48%] h-[260px]'],
+  ['/images/brand/case-svs.webp', 'SVS Midlands', 'Automotive', 'left-0 top-[60px] w-[48%] h-[300px]'],
+  ['/images/brand/case-cssg.webp', 'CSSG UK', 'Facilities', 'right-0 top-0 w-[48%] h-[260px]'],
+  ['/images/brand/case-anchor.webp', 'Anchor Housing', 'Housing', 'left-0 bottom-0 w-[48%] h-[190px]'],
+  ['/images/brand/case-completecare.webp', 'Complete Care Support', 'Care', 'right-0 bottom-[30px] w-[48%] h-[260px]'],
 ];
 
 export default function SuccessStories() {

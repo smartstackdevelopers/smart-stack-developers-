@@ -69,7 +69,7 @@ export default function Header() {
               </Link>
             ))}
           </nav>
-          <Link to="/contact" className="group hidden lg:inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 text-[14px] font-semibold leading-[18px] text-white transition-[background-color,transform,box-shadow] duration-[250ms] ease-[var(--ease-ref)] hover:-translate-y-0.5 hover:bg-[#0e8bff] hover:shadow-[0_10px_24px_#0a76db59] active:translate-y-0">
+          <Link to="/contact" className="group hidden lg:inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg bg-accent px-5 py-3 text-[14px] font-semibold leading-[18px] text-white transition-[background-color,transform,box-shadow] duration-[250ms] ease-[var(--ease-ref)] hover:-translate-y-0.5 hover:bg-[#0e8bff] hover:shadow-[0_10px_24px_#0a76db59] active:translate-y-0">
             Contact Us <Icon name="arrow" className="w-4 h-4 transition-transform duration-200 ease-[var(--ease-ref)] group-hover:translate-x-[3px]" strokeWidth={2} />
           </Link>
 

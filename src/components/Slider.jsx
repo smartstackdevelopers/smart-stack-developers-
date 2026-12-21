@@ -9,9 +9,12 @@ function usePerView(per) {
     if (w >= 768) return per.md ?? per.base ?? 1;
     return per.base ?? 1;
   };
-  const [n, setN] = useState(calc);
+  // Start from the same value on the server and in the browser (pre-rendered pages must
+  // hydrate cleanly), then measure the real width once mounted.
+  const [n, setN] = useState(() => (typeof per === 'number' ? per : per.base ?? 1));
   useEffect(() => {
     const on = () => setN(calc());
+    on();
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
     // eslint-disable-next-line react-hooks/exhaustive-deps

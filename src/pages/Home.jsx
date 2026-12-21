@@ -13,21 +13,21 @@ const B = (f) => `/images/brand/${f}`;
 /* Hero slides: background, two typed lines, colour of the second line */
 const HERO = [
   { bg: U('1757466762489-52fea38071ad', 1800), lines: ['Smart Stack Builds', 'Websites That Sell'], c: 'text-hl' },
-  { bg: B('ai-command-center.jpg'), lines: ['Smart Stack Builds', 'AI That Works'], c: 'text-[#6dc49b]' },
-  { bg: B('service-software.jpg'), lines: ['Smart Stack Builds', 'Software You Own'], c: 'text-[#87c5ff]' },
+  { bg: B('ai-command-center.webp'), lines: ['Smart Stack Builds', 'AI That Works'], c: 'text-[#6dc49b]' },
+  { bg: B('service-software.webp'), lines: ['Smart Stack Builds', 'Software You Own'], c: 'text-[#87c5ff]' },
 ];
 const HERO_MS = 6500;
 
 const SLIDES = [
-  { k: 'Why Teams Choose Us', h: ['Senior-Led Delivery,', 'Shipped in Weeks'], stats: [['1:1', 'Senior lead on every project'], ['Weekly', 'Demos of deployable progress']], img: B('service-software.jpg') },
-  { k: 'You Own Everything', h: ['Your Code, Cloud and IP,', 'From Day One'], stats: [['100%', 'Code ownership, yours to keep'], ['Zero', 'Vendor lock-in']], img: B('case-svs-live.jpg') },
-  { k: 'AI With Oversight', h: ['AI That Handles', 'the Busywork'], stats: [['Human', 'Review on sensitive decisions'], ['Logged', 'Evaluation and a named owner']], img: B('ai-command-center.jpg') },
+  { k: 'Why Teams Choose Us', h: ['Senior-Led Delivery,', 'Shipped in Weeks'], stats: [['1:1', 'Senior lead on every project'], ['Weekly', 'Demos of deployable progress']], img: B('service-software.webp') },
+  { k: 'You Own Everything', h: ['Your Code, Cloud and IP,', 'From Day One'], stats: [['100%', 'Code ownership, yours to keep'], ['Zero', 'Vendor lock-in']], img: B('case-svs-live.webp') },
+  { k: 'AI With Oversight', h: ['AI That Handles', 'the Busywork'], stats: [['Human', 'Review on sensitive decisions'], ['Logged', 'Evaluation and a named owner']], img: B('ai-command-center.webp') },
 ];
 
 const CAPS = SERVICES.map((s) => ({ title: s.short, body: `${s.line} ${s.outcome}`, img: s.img, thumb: s.thumb }));
 
 // testimonial cards show the client's own project behind the quote
-const QUOTE_IMG = [B('case-svs-live.jpg'), B('service-software.jpg')];
+const QUOTE_IMG = [B('case-svs-live.webp'), B('service-software.webp')];
 
 /* HOME HERO: full-screen slideshow copied from the reference motion:
    backgrounds dissolve over 1.1s with a slow 7s zoom-out, the headline fades (0.25s) and is

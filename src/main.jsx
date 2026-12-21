@@ -1,13 +1,21 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/nunito';
 import App from './App';
 import './index.css';
 
-createRoot(document.getElementById('root')).render(
+const app = (
   <StrictMode>
     <BrowserRouter>
       <App />
     </BrowserRouter>
   </StrictMode>
 );
+
+// Built pages arrive as finished HTML; React takes them over without redrawing.
+// In `npm run dev` the page starts empty, so React draws it from scratch.
+const root = document.getElementById('root');
+if (root.hasChildNodes()) hydrateRoot(root, app);
+else createRoot(root).render(app);

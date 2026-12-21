@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Reveal, TypeLines } from '../components/motion';
 import Icon from '../components/Icon';
 import Proposal from '../components/Proposal';
@@ -16,7 +17,7 @@ export default function WhatWeDo() {
             <div className="enter enter-3 flex flex-wrap gap-3"><Btn to="/contact" arrow>Book a strategy call</Btn><Btn to="/success-stories" variant="ghost">View work</Btn></div>
           </div>
           <Reveal className="enter enter-4 group relative aspect-[4/3] overflow-hidden">
-            <img src="/images/brand/service-software.jpg" alt="Senior engineer reviewing a software build" className="h-full w-full object-cover" />
+            <img src="/images/brand/service-software.webp" alt="Senior engineer reviewing a software build" className="h-full w-full object-cover" />
           </Reveal>
         </div>
       </Hero>
@@ -29,12 +30,12 @@ export default function WhatWeDo() {
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {SERVICES.map((s, k) => (
               <Reveal key={s.id} delay={k % 4}>
-                <a href={`#${s.id}`} className="group flex h-full flex-col rounded-xl border-[0.67px] border-line bg-white p-6 shadow-card transition-colors hover:border-accent">
+                <Link to={`/services/${s.id}`} className="group flex h-full flex-col rounded-xl border-[0.67px] border-line bg-white p-6 shadow-card transition-colors hover:border-accent">
                   <span className="font-body text-[14px] font-semibold text-accent">{s.n} / 07</span>
                   <h3 className="mt-3 text-[20px] font-semibold leading-[26px] text-heading">{s.t}</h3>
                   <p className="mt-2 text-[15px] leading-[22px] text-[#4a5668]">{s.line}</p>
                   <span className="mt-auto pt-5 text-[14px] font-semibold text-accent"><CardCta>View service</CardCta></span>
-                </a>
+                </Link>
               </Reveal>
             ))}
           </div>
@@ -54,7 +55,10 @@ export default function WhatWeDo() {
               </ul>
               <Pills items={s.stack} />
               <p className="mt-6 border-l-[3px] border-accent pl-4 text-[17px] italic leading-[26px] text-heading">{s.outcome}</p>
-              <Btn to="/contact" className="mt-7" arrow>Book a call about {s.short}</Btn>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Btn to={`/services/${s.id}`} arrow>Explore {s.short}</Btn>
+                <Btn to="/contact" variant="outline">Book a call</Btn>
+              </div>
             </Reveal>
           </div>
         </section>

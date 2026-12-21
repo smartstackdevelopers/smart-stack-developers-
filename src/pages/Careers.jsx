@@ -21,7 +21,7 @@ const STEPS = [
 const PERKS = [
   ['Vetted clients', 'Scoped briefs and clear deliverables. No unpaid pitch cycles.', '1542744173-8e7e53415bb0'],
   ['Worldwide, remote-first', 'Based in London with delivery across timezones.', '1522071820081-009f0129c71c'],
-  ['Senior pods', 'Work alongside experienced engineers, designers and delivery leads.', '/images/brand/service-software.jpg'],
+  ['Senior pods', 'Work alongside experienced engineers, designers and delivery leads.', '/images/brand/service-software.webp'],
 ];
 const FAQ = {
   left: [

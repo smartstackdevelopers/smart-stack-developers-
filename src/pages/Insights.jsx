@@ -42,13 +42,13 @@ export default function Insights() {
           <Reveal as="article" className="grid overflow-hidden rounded-2xl border-[0.67px] border-line bg-white shadow-card md:grid-cols-[1fr_598px]">
             <div className="flex flex-col justify-center gap-4 p-8 md:px-12 md:py-10">
               <div className="flex flex-wrap items-center gap-3"><Kicker>{feat.k}</Kicker><span className="font-body text-[13px] uppercase tracking-[1px] text-muted">{feat.date} · {feat.read}</span></div>
-              <h2 className="text-[clamp(1.4rem,2vw,1.75rem)] font-bold leading-[1.3] text-[#1d303a]">{feat.t}</h2>
+              <h2 className="text-[clamp(1.4rem,2vw,1.75rem)] font-bold leading-[1.3] text-[#1d303a]"><Link to={`/insights/${feat.slug}`} className="transition-colors duration-200 hover:text-accent">{feat.t}</Link></h2>
               <p className="text-[15px] leading-6 text-[#1d303a]">{feat.d}</p>
               <p className="font-body text-[14px] text-muted">By Smart Stack Developers</p>
               <Pills items={feat.tags} />
-              <div><Link to="/contact" className="mt-2 inline-flex items-center rounded-md bg-accent px-[22px] py-3 font-body text-[14px] font-semibold text-white transition-colors duration-200 hover:bg-[#0969c3]">Read the essay</Link></div>
+              <div><Link to={`/insights/${feat.slug}`} className="group mt-2 inline-flex items-center gap-2 rounded-md bg-accent px-[22px] py-3 font-body text-[14px] font-semibold text-white transition-colors duration-200 hover:bg-[#0969c3]">Read the guide <Icon name="arrow" className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-[3px]" strokeWidth={2} /></Link></div>
             </div>
-            <div className="min-h-[260px] border-t-8 border-accent bg-soft md:border-t-0 md:border-l-8"><img loading="lazy" decoding="async" src={U(feat.img, 1100)} alt="" className="h-full w-full object-cover" /></div>
+            <div className="min-h-[260px] border-t-8 border-accent bg-soft md:border-t-0 md:border-l-8"><img loading="lazy" decoding="async" src={U(feat.img, 1100)} alt="" className="h-full w-full object-cover" width="1100" height="733" /></div>
           </Reveal>
         </div>
       </section>

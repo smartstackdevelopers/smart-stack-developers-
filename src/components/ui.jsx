@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import Icon from './Icon';
+import TechLogo, { LOGOS } from './TechLogo';
 import { Reveal } from './motion';
 import { U } from '../data/content';
 
@@ -102,7 +103,7 @@ export function StoryCard({ s, i = 0 }) {
   return (
     <Reveal delay={i % 3} as="article" className="group relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-card">
       <div className="relative h-[264px] overflow-hidden bg-navy-2">
-        <img loading="lazy" decoding="async" src={U(s.img, 800)} alt="" className="zoom-img h-full w-full object-cover opacity-90" />
+        <img loading="lazy" decoding="async" src={U(s.img, 800)} alt={`${s.t.split(':')[0]}: ${s.l.toLowerCase()} preview`} className="zoom-img h-full w-full object-cover opacity-90" />
         <span className="absolute right-[22px] top-[22px] rounded-full border-[0.67px] border-white/70 bg-navy/30 px-[13px] py-2 font-body text-[11px] font-semibold uppercase leading-[11px] tracking-[1.1px] text-white">{s.i}</span>
       </div>
       <div className="flex flex-1 flex-col px-7 pt-6">
@@ -111,15 +112,9 @@ export function StoryCard({ s, i = 0 }) {
         {s.d && <p className="mb-4 text-[15px] leading-[22px] text-[#4a5668] line-clamp-3">{s.d}</p>}
         <div className="mb-6"><Pills items={s.s} caps /></div>
         {/* the whole card is the link target */}
-        {s.url ? (
-          <a href={s.url} target="_blank" rel="noopener noreferrer" className="mt-auto border-t-[0.67px] border-[#e8edf3] pt-[18px] pb-6 text-[15px] font-semibold text-black after:absolute after:inset-0">
-            <CardCta icon="ext">Visit live site</CardCta>
-          </a>
-        ) : (
-          <Link to="/contact" className="mt-auto border-t-[0.67px] border-[#e8edf3] pt-[18px] pb-6 text-[15px] font-semibold text-black after:absolute after:inset-0">
-            <CardCta>Ask about this build</CardCta>
-          </Link>
-        )}
+        <Link to={`/success-stories/${s.slug}`} aria-label={`${s.t}: view the project`} className="mt-auto border-t-[0.67px] border-[#e8edf3] pt-[18px] pb-6 text-[15px] font-semibold text-black after:absolute after:inset-0">
+          <CardCta>{s.url ? 'View case study' : 'View the build'}</CardCta>
+        </Link>
       </div>
     </Reveal>
   );
@@ -135,13 +130,13 @@ export function InsightCard({ s, i = 0 }) {
       </div>
       <div className="flex flex-1 flex-col gap-2.5 px-4 pt-4 pb-5">
         <div className="flex items-center justify-between gap-2"><Kicker tone={s.k === 'Buyer Guide' ? 'blue' : 'slate'}>{s.tp}</Kicker><span className="font-body text-[12px] text-muted">{s.date}</span></div>
-        <h3 className="text-[15px] font-semibold leading-[19.5px] text-[#1d303a] transition-colors duration-200 hover:text-accent">{s.t}</h3>
+        <h3 className="text-[15px] font-semibold leading-[19.5px] text-[#1d303a]"><Link to={`/insights/${s.slug}`} className="transition-colors duration-200 hover:text-accent">{s.t}</Link></h3>
         <p className="text-[14px] leading-5 text-[#1d303a] line-clamp-4">{s.d}</p>
         <Pills items={s.tags} />
         <div className="mt-auto flex items-center justify-between pt-5">
           <span className="font-body text-[11px] text-muted">{s.read}</span>
-          <Link to="/contact" className="group/cta inline-flex items-center gap-2.5 rounded border border-accent bg-white/70 px-5 py-2.5 font-body text-[15px] font-medium leading-6 text-accent transition-colors duration-200 hover:border-[#0969c3] hover:bg-[#0969c3] hover:text-white">
-            Read guide <Icon name="arrow" className="h-4 w-4" strokeWidth={2} />
+          <Link to={`/insights/${s.slug}`} aria-label={`Read the guide: ${s.t}`} className="group/cta inline-flex items-center gap-2.5 rounded border border-accent bg-white/70 px-5 py-2.5 font-body text-[15px] font-medium leading-6 text-accent transition-colors duration-200 hover:border-[#0969c3] hover:bg-[#0969c3] hover:text-white">
+            Read guide <Icon name="arrow" className="h-4 w-4 transition-transform duration-200 group-hover/cta:translate-x-[3px]" strokeWidth={2} />
           </Link>
         </div>
       </div>
@@ -151,9 +146,13 @@ export function InsightCard({ s, i = 0 }) {
 
 /* Badge-style tile (Awards & Recognitions grid on the reference) */
 export function Tile({ icon, title, sub }) {
+  // a real brand logo when the tile names a known tool, otherwise the line icon
+  const logo = LOGOS[title];
   return (
     <div className="flex min-h-[122px] flex-col items-center justify-center rounded-[10px] border-[0.67px] border-accent bg-[#f6fbff] p-3 text-center shadow-badge">
-      <Icon name={icon} className="mb-2 h-8 w-8 text-accent" strokeWidth={1.6} />
+      {logo
+        ? <span className="mb-2" style={{ color: `#${logo.hex}` }}><TechLogo name={title} title="" className="h-8 w-8" /></span>
+        : <Icon name={icon} className="mb-2 h-8 w-8 text-accent" strokeWidth={1.6} />}
       <b className="block text-[14px] font-semibold leading-[18px] text-[#0a192f]">{title}</b>
       {sub && <small className="mt-0.5 block font-body text-[12px] leading-4 text-muted">{sub}</small>}
     </div>

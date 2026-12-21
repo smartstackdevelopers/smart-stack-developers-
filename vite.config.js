@@ -24,6 +24,14 @@ function devApi() {
   };
 }
 
+// Public address used in canonical links and the sitemap. On Vercel this follows the
+// project's production domain; SITE_URL overrides it.
+const SITE_URL = (process.env.SITE_URL
+  || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
+  || 'https://smartstack-developers.vercel.app').replace(/\/+$/, '');
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), devApi()],
+  define: { __SITE_URL__: JSON.stringify(SITE_URL) },
+  build: { manifest: true },
 });

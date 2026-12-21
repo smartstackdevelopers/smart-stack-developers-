@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -12,29 +12,31 @@ const SuccessStories = lazy(() => import('./pages/SuccessStories'));
 const Insights = lazy(() => import('./pages/Insights'));
 const Careers = lazy(() => import('./pages/Careers'));
 const Contact = lazy(() => import('./pages/Contact'));
+const ServicePage = lazy(() => import('./pages/ServicePage'));
+const StoryPage = lazy(() => import('./pages/StoryPage'));
+const ArticlePage = lazy(() => import('./pages/ArticlePage'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 // warm the other pages once the browser is idle, so later clicks feel instant
 const warm = () => {
   import('./pages/About'); import('./pages/HowWeWork'); import('./pages/WhatWeDo'); import('./pages/SuccessStories');
-  import('./pages/Insights'); import('./pages/Careers'); import('./pages/Contact');
+  import('./pages/Insights'); import('./pages/Careers'); import('./pages/Contact'); import('./pages/ServicePage');
+  import('./pages/StoryPage'); import('./pages/ArticlePage');
 };
 
-const TITLES = {
-  '/': 'Smart Stack Developers | Websites, AI & Custom Software',
-  '/about': 'About | Smart Stack Developers',
-  '/how-we-work': 'How We Work | Smart Stack Developers',
-  '/what-we-do': 'What We Do | Smart Stack Developers',
-  '/success-stories': 'Success Stories | Smart Stack Developers',
-  '/insights': 'Insights | Smart Stack Developers',
-  '/careers': 'Join the Network | Smart Stack Developers',
-  '/contact': 'Contact Us | Smart Stack Developers',
-};
-
-/* Scroll to top on page change, or to #anchor when present */
+/* On page change: update the head for search engines and sharing, then scroll
+   to the top, or to #anchor when present */
 function ScrollManager() {
   const { pathname, hash, search } = useLocation();
+  const first = useRef(true);
   useEffect(() => {
-    document.title = TITLES[pathname] || TITLES['/'];
+    // the pre-rendered HTML already carries the right head for the first page
+    // (in `npm run dev` there is no pre-rendered head, so fill it in on the first page too)
+    // (loaded on demand: the page texts it reads stay out of the first download)
+    if (!first.current || !document.querySelector('meta[name="description"]')) import('./seo').then((m) => m.applySeo(m.seoFor(pathname)));
+    first.current = false;
+  }, [pathname]);
+  useEffect(() => {
     if (hash) {
       // jump to the anchor, then again once images have shifted the layout
       const jump = () => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: 'instant', block: 'start' });
@@ -65,11 +67,14 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/how-we-work" element={<HowWeWork />} />
           <Route path="/what-we-do" element={<WhatWeDo />} />
+          <Route path="/services/:id" element={<ServicePage />} />
           <Route path="/success-stories" element={<SuccessStories />} />
+          <Route path="/success-stories/:slug" element={<StoryPage />} />
           <Route path="/insights" element={<Insights />} />
+          <Route path="/insights/:slug" element={<ArticlePage />} />
           <Route path="/careers" element={<Careers />} />
           <Route path="/contact" element={<Contact />} />
-          <Route path="*" element={<Home />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
       </main>

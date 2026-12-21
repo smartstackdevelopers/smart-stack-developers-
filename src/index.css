@@ -23,9 +23,10 @@
   --color-heading: #223554;
   --color-muted: #637680;
   --color-muted-dark: #bdc5cd;
-  --font-sans: "Inter", system-ui, arial, sans-serif;
-  --font-head: "Inter", system-ui, arial, sans-serif;
-  --font-body: "Nunito", system-ui, arial, sans-serif;
+  /* self-hosted variable fonts (@fontsource-variable), no Google Fonts request */
+  --font-sans: "Inter Variable", "Inter", system-ui, arial, sans-serif;
+  --font-head: "Inter Variable", "Inter", system-ui, arial, sans-serif;
+  --font-body: "Nunito Variable", "Nunito", system-ui, arial, sans-serif;
   --shadow-card: 0 2px 12px 0 rgba(10, 48, 86, 0.07);
   --shadow-form: 0 20px 45px -10px rgba(0, 0, 0, 0.25);
   --shadow-badge: 5.4px 1.35px 6px 0 rgba(10, 118, 219, 0.1);

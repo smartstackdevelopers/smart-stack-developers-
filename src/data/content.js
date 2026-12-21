@@ -32,13 +32,13 @@ export const MENU = [
     ['globe', 'Sectors', 'Who we build for', '/how-we-work#industries'],
     ['file', 'Engagement Sizes', 'From sprints to retainers', '/how-we-work#models']] },
   { k: 'do', t: 'What We Do', s: 'Seven services, one partner', h: '/what-we-do', items: [
-    ['cpu', 'AI & Automation', 'Tools, agents and workflows', '/what-we-do#ai'],
-    ['code', 'Website Development', 'Sites that convert visitors', '/what-we-do#web'],
-    ['layers', 'Custom Software', 'Built around how you work', '/what-we-do#software'],
-    ['target', 'SEO', 'Get found by ready buyers', '/what-we-do#seo'],
-    ['chart', 'Digital Marketing', 'Social, content and paid', '/what-we-do#marketing'],
-    ['shield', 'QA & Testing', 'Catch issues before customers', '/what-we-do#qa'],
-    ['star', 'Brand & Print', 'Identity and collateral', '/what-we-do#brand']] },
+    ['cpu', 'AI & Automation', 'Tools, agents and workflows', '/services/ai'],
+    ['code', 'Website Development', 'Sites that convert visitors', '/services/web'],
+    ['layers', 'Custom Software', 'Built around how you work', '/services/software'],
+    ['target', 'SEO', 'Get found by ready buyers', '/services/seo'],
+    ['chart', 'Digital Marketing', 'Social, content and paid', '/services/marketing'],
+    ['shield', 'QA & Testing', 'Catch issues before customers', '/services/qa'],
+    ['star', 'Brand & Print', 'Identity and collateral', '/services/brand']] },
   { k: 'stories', t: 'Success Stories', s: 'Client work and product demos', h: '/success-stories', items: [
     ['globe', 'Live Client Sites', 'Websites in production', '/success-stories?l=Live%20client%20site'],
     ['cpu', 'AI Agents', 'Voice, chat and messaging agents', '/success-stories?i=AI%20Agents'],
@@ -60,15 +60,15 @@ export const SERVICES = [
   { id: 'ai', n: '01', t: 'AI Development & Automation', short: 'AI & Automation', line: 'AI that handles the busywork, so your team sells, serves, and scales.',
     p: 'We build dependable AI tools and automations around real business processes, from document handling and customer support to internal knowledge and operational hand-offs. The work starts with a clear use case, sensible controls and an integration plan, not AI for its own sake.',
     get: ['Custom AI tools', 'Workflow automation', 'Agents & integrations', 'Internal ops systems'], stack: ['OpenAI', 'Anthropic', 'LangGraph', 'n8n'],
-    outcome: 'Reduce repetitive work while keeping people in control of sensitive decisions.', img: B('ai-command-center.jpg'), thumb: B('demo-clinic.jpg') },
+    outcome: 'Reduce repetitive work while keeping people in control of sensitive decisions.', img: B('ai-command-center.webp'), thumb: B('demo-clinic.webp') },
   { id: 'web', n: '02', t: 'Website Development', short: 'Websites', line: 'Sites that look premium and convert visitors into enquiries.',
     p: 'We design and develop business websites that are quick to use, easy to manage, accessible and structured for search. Every build connects content, user journeys, technical performance and measurement so the finished site supports a clear commercial purpose.',
     get: ['Marketing & product sites', 'Performance & accessibility', 'CMS & content workflows', 'Analytics & conversion'], stack: ['React', 'TanStack', 'Tailwind', 'Cloudflare'],
-    outcome: 'Give visitors a faster, clearer route from first question to useful action.', img: B('case-svs.jpg'), thumb: B('case-cssg.jpg') },
+    outcome: 'Give visitors a faster, clearer route from first question to useful action.', img: B('case-svs.webp'), thumb: B('case-cssg.webp') },
   { id: 'software', n: '03', t: 'Custom Software Development', short: 'Custom Software', line: 'Software built around how you work, not the other way around.',
     p: 'We design and build bespoke software when off-the-shelf products cannot support the way your organisation works. That includes internal applications, customer portals, platforms, APIs and integrations engineered around users, operational constraints and long-term ownership.',
     get: ['Web & desktop applications', 'Internal tools & portals', 'APIs & integrations', 'You own the codebase'], stack: ['TypeScript', 'Node', 'PostgreSQL', 'AWS'],
-    outcome: 'Replace awkward workarounds with software designed around the real workflow.', img: B('service-software.jpg'), thumb: B('demo-fleet.jpg') },
+    outcome: 'Replace awkward workarounds with software designed around the real workflow.', img: B('service-software.webp'), thumb: B('demo-fleet.webp') },
   { id: 'seo', n: '04', t: 'Search Engine Optimisation', short: 'SEO', line: 'Get found by buyers already searching for what you sell.',
     p: 'We improve how websites are discovered, understood and selected in traditional search and AI-assisted answer experiences. Our SEO and AEO work combines technical health, clear site structure, genuinely useful content, entity signals and measurement tied to relevant business demand.',
     get: ['Technical SEO audits', 'On-page & structure', 'Content strategy', 'Local & international SEO'], stack: ['Search Console', 'Ahrefs', 'Schema', 'Core Web Vitals'],
@@ -80,11 +80,11 @@ export const SERVICES = [
   { id: 'qa', n: '06', t: 'Quality Assurance & Testing', short: 'QA & Testing', line: 'Catch issues before customers do, across web, apps, and software.',
     p: 'We test websites, applications and software releases to give teams clearer evidence about quality before users depend on them. Our QA work combines structured manual testing, exploratory investigation, regression coverage and pragmatic automation, with defects documented so they can be reproduced and resolved.',
     get: ['Functional & regression testing', 'Website & app QA', 'Bug reports & triage', 'Release checklists'], stack: ['Playwright', 'Cypress', 'Manual QA', 'Issue tracking'],
-    outcome: 'Find release-critical problems before customers are asked to discover them.', img: '1550751827-4bd374c3f58b', thumb: B('demo-field.jpg') },
+    outcome: 'Find release-critical problems before customers are asked to discover them.', img: '1550751827-4bd374c3f58b', thumb: B('demo-field.webp') },
   { id: 'brand', n: '07', t: 'Brand & Print Design', short: 'Brand & Print', line: 'Print and brand collateral that matches the quality of your digital.',
     p: 'We create practical brand systems and print materials that help organisations present themselves consistently in person and online, from refining an existing visual identity to designing stationery, presentations, brochures and production-ready collateral.',
     get: ['Business cards & stationery', 'Brand collateral', 'Pitch decks & one-pagers', 'Print-ready files'], stack: ['Figma', 'Print production', 'Brand systems'],
-    outcome: 'Create a consistent identity system that works across digital and print.', img: '1603201667141-5a2d4c673378', thumb: B('case-anchor.jpg') },
+    outcome: 'Create a consistent identity system that works across digital and print.', img: '1603201667141-5a2d4c673378', thumb: B('case-anchor.webp') },
 ];
 
 export const TECH = ['React', 'TypeScript', 'Node', 'PostgreSQL', 'AWS', 'Cloudflare', 'OpenAI', 'Anthropic'];
@@ -109,21 +109,21 @@ export const COMMITMENTS = [
 const LIVE = 'Live client site';
 const DEMO = 'Product demo';
 export const STORIES = [
-  { t: 'SVS Midlands: Detailing & Vehicle Specialists', i: 'Automotive', s: ['Website', 'AI Features', 'APIs'], l: LIVE, y: 2025, img: B('case-svs.jpg'), url: 'https://svsmidlands.co.uk/',
+  { t: 'SVS Midlands: Detailing & Vehicle Specialists', i: 'Automotive', s: ['Website', 'AI Features', 'APIs'], l: LIVE, y: 2025, img: B('case-svs.webp'), url: 'https://svsmidlands.co.uk/',
     d: 'A premium Wolverhampton site for independent vehicle specialists, with AI-powered estimated quotes, a car visualiser to preview finishes and DVLA-connected reg-plate lookup.' },
-  { t: 'CSSG UK: Commercial Services Platform', i: 'Facilities', s: ['Website', 'Content Architecture'], l: LIVE, y: 2025, img: B('case-cssg.jpg'), url: 'https://cssguk.co.uk/',
+  { t: 'CSSG UK: Commercial Services Platform', i: 'Facilities', s: ['Website', 'Content Architecture'], l: LIVE, y: 2025, img: B('case-cssg.webp'), url: 'https://cssguk.co.uk/',
     d: 'Marketing site for a multi-trade facilities group: property care, cleaning, waste and security, structured so buyers can find the right service fast.' },
-  { t: 'Anchor Housing: Lettings & Community Site', i: 'Housing', s: ['Website', 'Product UX'], l: LIVE, y: 2025, img: B('case-anchor.jpg'), url: 'https://anchorhousingltd.com/',
+  { t: 'Anchor Housing: Lettings & Community Site', i: 'Housing', s: ['Website', 'Product UX'], l: LIVE, y: 2025, img: B('case-anchor.webp'), url: 'https://anchorhousingltd.com/',
     d: 'A trusted housing brand presence with property discovery, community storytelling and clear paths for applicants and partners.' },
-  { t: 'Complete Care Support: Care Services Site', i: 'Healthcare', s: ['Website', 'Accessibility'], l: LIVE, y: 2025, img: B('case-completecare.jpg'), url: 'https://completecaresupport.com/',
+  { t: 'Complete Care Support: Care Services Site', i: 'Healthcare', s: ['Website', 'Accessibility'], l: LIVE, y: 2025, img: B('case-completecare.webp'), url: 'https://completecaresupport.com/',
     d: 'A warm, accessible website for domiciliary care: companionship, personal care and clinical support explained with clarity and dignity.' },
-  { t: 'FleetDispatch AI: Live Job & Van Orchestration', i: 'Logistics', s: ['AI Agent', 'Dispatch', 'Maps'], l: DEMO, y: 2026, img: B('demo-fleet.jpg'),
+  { t: 'FleetDispatch AI: Live Job & Van Orchestration', i: 'Logistics', s: ['AI Agent', 'Dispatch', 'Maps'], l: DEMO, y: 2026, img: B('demo-fleet.webp'),
     d: 'An AI dispatch agent reads new jobs, matches vans by ETA and capacity, and posts confirmed runs back to ops, with a human override lane for exceptions.' },
-  { t: 'FieldKit: Engineer Job & Proof App', i: 'Field Operations', s: ['Mobile App', 'Offline-First'], l: DEMO, y: 2026, img: B('demo-field.jpg'),
+  { t: 'FieldKit: Engineer Job & Proof App', i: 'Field Operations', s: ['Mobile App', 'Offline-First'], l: DEMO, y: 2026, img: B('demo-field.webp'),
     d: 'An iOS and Android app with an offline queue, arrive/depart, before/after photo proof and sync to the office CRM.' },
-  { t: 'ClinicLine AI: Voice Triage & Booking', i: 'Healthcare', s: ['AI Agent', 'Voice', 'Calendar'], l: DEMO, y: 2026, img: B('demo-clinic.jpg'),
+  { t: 'ClinicLine AI: Voice Triage & Booking', i: 'Healthcare', s: ['AI Agent', 'Voice', 'Calendar'], l: DEMO, y: 2026, img: B('demo-clinic.webp'),
     d: 'A voice agent answers calls, triages urgency with clinic rules, offers the next slots and books into the practice calendar, escalating red flags to a nurse.' },
-  { t: 'ClauseExtract: Contract Intelligence', i: 'Professional Services', s: ['AI Tool', 'Documents'], l: DEMO, y: 2026, img: B('demo-doc.jpg'),
+  { t: 'ClauseExtract: Contract Intelligence', i: 'Professional Services', s: ['AI Tool', 'Documents'], l: DEMO, y: 2026, img: B('demo-doc.webp'),
     d: 'Upload a contract and the tool extracts parties, dates, renewals and liabilities, flags risky clauses and exports to CRM or a review pack.' },
   { t: 'ViewReady AI: Buyer Qualification Agent', i: 'Property', s: ['AI Agent', 'WhatsApp', 'CRM'], l: DEMO, y: 2026, img: '1460925895917-afdab827c52f',
     d: 'An agent greets portal leads on web chat or WhatsApp, qualifies budget, timeline and mortgage status, and only books viewings for sales-ready buyers.' },
@@ -157,19 +157,36 @@ export const STORIES = [
     d: 'Reminders, nurture sequences, support triage and compliant opt-out handling across email and SMS.' },
 ];
 
+// URL slug for each project page: /success-stories/<slug>
+const slugify = (s) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+STORIES.forEach((s) => { s.slug = slugify(s.t.split(':')[0]); });
+
+// which service each project tag belongs to, to link projects and services both ways
+const TAG_SERVICE = {
+  Website: 'web', 'Content Architecture': 'web', 'Product UX': 'web', Accessibility: 'web', 'Booking UX': 'web', 'Resident UX': 'web',
+  'AI Features': 'ai', 'AI Agent': 'ai', 'AI Tool': 'ai', Voice: 'ai', WhatsApp: 'ai', Social: 'ai', 'Email & SMS': 'ai',
+  APIs: 'software', 'Business System': 'software', 'Mobile App': 'software', Dispatch: 'software', 'Offline-First': 'software', Analytics: 'software',
+};
+export const servicesOfStory = (s) => [...new Set(s.s.map((t) => TAG_SERVICE[t]).filter(Boolean))];
+export const storiesOfService = (id) => {
+  const own = STORIES.filter((s) => servicesOfStory(s).includes(id));
+  // services without their own projects show the live client work instead
+  return (own.length ? own : STORIES.filter((s) => s.l === LIVE)).sort((a, b) => (b.l === LIVE) - (a.l === LIVE));
+};
+
 /* Articles from smartstackdevelopers.com/blog */
 export const INSIGHTS = [
-  { t: 'AI Automation for UK SMEs: A Practical Buyer’s Guide', k: 'Featured Guide', tp: 'AI & Automation', date: '2 Jul 2026', read: '10 min read', tags: ['AI automation', 'UK SMEs', 'AI governance'],
+  { slug: 'ai-automation-uk-sme-guide', svc: 'ai', t: 'AI Automation for UK SMEs: A Practical Buyer’s Guide', k: 'Featured Guide', tp: 'AI & Automation', date: '2 Jul 2026', read: '10 min read', tags: ['AI automation', 'UK SMEs', 'AI governance'],
     d: 'Learn how to choose a worthwhile AI automation use case, assess suppliers, control data risk and move from a small pilot to a dependable business process.', img: '1677442135703-1787eea5ce01' },
-  { t: 'Website Development Cost in the UK: A Buyer’s Planning Guide', k: 'Buyer Guide', tp: 'Website Development', date: '4 Jul 2026', read: '10 min read', tags: ['Website cost', 'Web development'],
+  { slug: 'website-development-cost-uk', svc: 'web', t: 'Website Development Cost in the UK: A Buyer’s Planning Guide', k: 'Buyer Guide', tp: 'Website Development', date: '4 Jul 2026', read: '10 min read', tags: ['Website cost', 'Web development'],
     d: 'Understand what drives UK website development cost, what a scoped quote should contain and how to budget for content, accessibility, hosting and ongoing care.', img: '1460925895917-afdab827c52f' },
-  { t: 'Bespoke Software vs SaaS: A UK Buyer’s Decision Guide', k: 'Buyer Guide', tp: 'Software Development', date: '5 Jul 2026', read: '10 min read', tags: ['Bespoke software', 'SaaS'],
+  { slug: 'bespoke-software-vs-saas', svc: 'software', t: 'Bespoke Software vs SaaS: A UK Buyer’s Decision Guide', k: 'Buyer Guide', tp: 'Software Development', date: '5 Jul 2026', read: '10 min read', tags: ['Bespoke software', 'SaaS'],
     d: 'Decide whether to configure SaaS, integrate existing products or commission bespoke software using a balanced framework for value, risk and ownership.', img: '1515879218367-8466d910aaa4' },
-  { t: 'SEO, AEO and GEO for UK Businesses: One Practical Search Guide', k: 'Buyer Guide', tp: 'Search', date: '7 Jul 2026', read: '10 min read', tags: ['SEO', 'AEO', 'GEO'],
+  { slug: 'seo-aeo-geo-uk-business-guide', svc: 'seo', t: 'SEO, AEO and GEO for UK Businesses: One Practical Search Guide', k: 'Buyer Guide', tp: 'Search', date: '7 Jul 2026', read: '10 min read', tags: ['SEO', 'AEO', 'GEO'],
     d: 'Build one durable search strategy for classic results, direct answers and AI-assisted discovery without chasing unsupported tactics or stuffing keywords.', img: '1551288049-bebda4e38f71' },
-  { t: 'Digital Marketing and Social Media Cost in the UK', k: 'Buyer Guide', tp: 'Digital Marketing', date: '8 Jul 2026', read: '10 min read', tags: ['Marketing cost', 'Social media'],
+  { slug: 'digital-marketing-social-media-cost-uk', svc: 'marketing', t: 'Digital Marketing and Social Media Cost in the UK', k: 'Buyer Guide', tp: 'Digital Marketing', date: '8 Jul 2026', read: '10 min read', tags: ['Marketing cost', 'Social media'],
     d: 'A practical guide to agency, freelancer, content and paid-media budgeting, with planning ranges and safeguards for choosing accountable support.', img: '1542744173-8e7e53415bb0' },
-  { t: 'Software Testing and QA: A Practical Launch Checklist', k: 'Checklist', tp: 'Quality Assurance', date: '9 Jul 2026', read: '11 min read', tags: ['Software testing', 'Website launch'],
+  { slug: 'software-testing-qa-launch-checklist', svc: 'qa', t: 'Software Testing and QA: A Practical Launch Checklist', k: 'Checklist', tp: 'Quality Assurance', date: '9 Jul 2026', read: '11 min read', tags: ['Software testing', 'Website launch'],
     d: 'A risk-based launch guide that turns requirements into evidence, tests critical journeys, and prepares rollback, monitoring and ownership.', img: '1550751827-4bd374c3f58b' },
 ];
 

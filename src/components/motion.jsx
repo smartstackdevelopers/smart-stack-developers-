@@ -79,7 +79,9 @@ export function TypeLines({ lines, colors = [], speed = 55, delay = 250, hideCur
   const finished = n >= total;
 
   return (
-    <span className={className} aria-label={lines.join(' ')} role="text">
+    <span className={className}>
+      {/* the full heading as real text for search engines and screen readers */}
+      <span className="sr-only">{lines.join(' ')}</span>
       {lines.map((l, k) => {
         const shown = l.slice(0, Math.max(0, Math.min(l.length, left)));
         left -= l.length;
