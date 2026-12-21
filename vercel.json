@@ -14,7 +14,13 @@
     { "source": "/book", "destination": "/contact", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/api/v1/:path*", "destination": "https://srv2246269.hstgr.cloud:8443/api/v1/:path*" },
+    {
+      "source": "/api/v1/:path*",
+      "destination": "https://srv2246269.hstgr.cloud:8443/api/v1/:path*",
+      "transforms": [
+        { "type": "request.headers", "op": "set", "target": { "key": "x-ss-proxy-key" }, "args": "$SS_PROXY_KEY", "env": ["SS_PROXY_KEY"] }
+      ]
+    },
     { "source": "/admin", "destination": "/_app" },
     { "source": "/admin/:path*", "destination": "/_app" },
     { "source": "/insights/:slug", "destination": "/_app" },
