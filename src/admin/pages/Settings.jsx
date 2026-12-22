@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { put } from '../api';
+import { post, put } from '../api';
 import { Button, Card, Input, LoadError, PageHeader, Spinner, TextArea, Toggle, useLoad, useToast } from '../ui';
 
 function Group({ title, sub, keyName, initial, children }) {
@@ -21,6 +21,76 @@ function Group({ title, sub, keyName, initial, children }) {
   );
 }
 
+const GMAIL_STEPS = [
+  'Sign in to the Gmail account that will send (for now the company Gmail).',
+  'Turn on 2-Step Verification: Google Account → Security.',
+  'Open Google Account → Security → App passwords (or search "App passwords"), create one named "Smart Stack admin".',
+  'Copy the 16-letter password Google shows and paste it below. It is stored encrypted and never shown again.',
+];
+
+function MailSettings() {
+  const toast = useToast();
+  const { data, error, reload } = useLoad('/marketing/mail-settings');
+  const [f, setF] = useState(null);
+  const [pw, setPw] = useState('');
+  const [err, setErr] = useState({});
+  const [busy, setBusy] = useState('');
+  useEffect(() => { if (data) setF(data); }, [data]);
+  const loaded = !!f;
+  useEffect(() => { if (loaded && window.location.hash === '#mail') document.getElementById('mail')?.scrollIntoView({ behavior: 'smooth' }); }, [loaded]);
+  if (error) return <Card title="Email sending" className="xl:col-span-2"><LoadError error={error} retry={reload} /></Card>;
+  if (!f) return null;
+  const set = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.value }));
+  const num = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.value === '' ? '' : Number(e.target.value) }));
+  async function save(extra = {}) {
+    setBusy('save'); setErr({});
+    try { const r = await put('/marketing/mail-settings', { ...f, password: pw, ...extra }); setF(r); setPw(''); toast('Email settings saved'); return true; }
+    catch (e) { setErr(e.fields); toast(e.message, 'error'); return false; } finally { setBusy(''); }
+  }
+  async function test() {
+    if (pw && !(await save())) return;
+    setBusy('test');
+    try { const r = await post('/marketing/mail-settings/test'); toast(`Test email sent to ${r.to}`); } catch (e) { toast(e.message, 'error'); } finally { setBusy(''); }
+  }
+  const gmail = /gmail\.com$/i.test(f.host);
+  return (
+    <section id="mail" className="scroll-mt-20 xl:col-span-2">
+      <Card title="Email sending (campaigns and alerts)" actions={<span className={`text-[12px] font-semibold ${f.hasPassword ? 'text-[#1b7a43]' : 'text-[#b26b00]'}`}>{f.hasPassword ? `Ready · ${f.sentToday} sent today` : 'Not set up'}</span>}>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="Send from (sign-in email)" type="email" value={f.user} onChange={set('user')} error={err.user} placeholder="you@gmail.com" autoComplete="off" />
+            <Input label={f.hasPassword ? 'App password (saved; type to replace)' : 'App password'} type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder={f.hasPassword ? '••••••••••••••••' : '16 letters from Google'} autoComplete="new-password" />
+            <Input label="Sender name" value={f.fromName} onChange={set('fromName')} error={err.fromName} />
+            <Input label="Replies go to (optional)" type="email" value={f.replyTo} onChange={set('replyTo')} error={err.replyTo} hint="Empty = the sending address" />
+            <Input label="Emails per day (max)" type="number" value={f.dailyLimit} onChange={num('dailyLimit')} error={err.dailyLimit} hint={gmail ? 'Gmail allows about 500. Stay under 100 for a new account.' : 'Check your provider\'s limit'} />
+            <Input label="Seconds between emails" type="number" value={f.gapSeconds} onChange={num('gapSeconds')} error={err.gapSeconds} hint="30–60 looks like a person sending" />
+            <TextArea className="sm:col-span-2" label="Footer (company name and address, required by law)" rows={2} value={f.footer} onChange={set('footer')} error={err.footer} />
+            <details className="sm:col-span-2 text-[13px] text-[#3b4a5e]">
+              <summary className="cursor-pointer font-semibold">Mail server (change when moving to the company domain)</summary>
+              <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                <Input label="SMTP server" value={f.host} onChange={set('host')} error={err.host} />
+                <Input label="Port" type="number" value={f.port} onChange={num('port')} error={err.port} />
+                <Input label="From address (if not the sign-in)" type="email" value={f.fromEmail} onChange={set('fromEmail')} error={err.fromEmail} />
+              </div>
+              <p className="mt-2 text-[12px] text-[#7a8798]">Gmail: smtp.gmail.com, port 465. Resend (after the domain is verified): smtp.resend.com, port 465, sign-in "resend", password = the Resend API key.</p>
+            </details>
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <Button variant="primary" loading={busy === 'save'} onClick={() => save()}>Save</Button>
+              <Button icon="mail" loading={busy === 'test'} onClick={test} disabled={!f.hasPassword && !pw}>Save and send me a test</Button>
+              {f.hasPassword && <Button variant="ghost" onClick={() => save({ clearPassword: true, password: '' })}>Remove saved password</Button>}
+            </div>
+          </div>
+          <div className="rounded-lg bg-[#f4f8fd] p-4 text-[13px] leading-[1.6] text-[#3b4a5e]">
+            <p className="mb-2 font-semibold text-[#0f1f36]">Using Gmail (until the domain is ready)</p>
+            <ol className="list-decimal space-y-1.5 pl-4">{GMAIL_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
+            <p className="mt-3 text-[12px] text-[#66758a]">Bulk mail from a free Gmail can be limited by Google. Keep the daily number low, write to people with a real reason, and move to the company domain for larger campaigns.</p>
+          </div>
+        </div>
+      </Card>
+    </section>
+  );
+}
+
 export default function Settings() {
   const { data, error, loading, reload } = useLoad('/settings');
   if (loading && !data) return <div className="flex justify-center py-24 text-accent"><Spinner className="h-7 w-7" /></div>;
@@ -34,7 +104,7 @@ export default function Settings() {
             <div className="grid gap-4">
               <Toggle label="Taking applications" hint="Switch off to pause every application form" checked={f.open} onChange={set('open')} />
               <TextArea label="Careers intro" rows={3} value={f.intro} onChange={set('intro')} error={e.intro} max={400} />
-              <Input label="Notify this email about new applications" type="email" value={f.notifyEmail} onChange={set('notifyEmail')} error={e.notifyEmail} hint="Saved for email alerts, which are not switched on yet. New applications always appear on the Applications page." />
+              <Input label="Notify this email about new applications" type="email" value={f.notifyEmail} onChange={set('notifyEmail')} error={e.notifyEmail} hint="Gets an email for each new application once Email sending below is set up. Applications always appear on the Applications page too." />
             </div>
           )}
         </Group>
@@ -52,6 +122,7 @@ export default function Settings() {
             </div>
           )}
         </Group>
+        <MailSettings />
         <Card title="AI assistant" className="xl:col-span-2">
           <p className="text-[14px] leading-[1.6] text-[#3b4a5e]">Not switched on yet. Once an AI key is added on the server (by you, never in this page), this area can draft job posts and articles, summarise enquiries, and help shortlist CVs. Nothing is sent to an AI service until then.</p>
         </Card>

@@ -4,10 +4,13 @@ import { migrate } from './migrate.js';
 import { seed } from './seed.js';
 import { createApp } from './app.js';
 import { db } from './db.js';
+import { startCampaignWorker } from './campaigns.js';
 
 await migrate();
 await seed();
 const server = createApp().listen(config.port, config.host, () => console.log(`admin API on http://${config.host}:${config.port}`));
+// campaign emails go out slowly in the background
+startCampaignWorker();
 
 const stop = () => server.close(() => db.close().finally(() => process.exit(0)));
 process.on('SIGTERM', stop);

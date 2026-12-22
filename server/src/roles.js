@@ -15,6 +15,7 @@ const MANAGERS = ['super_admin', 'admin'];
 export const ACCESS = {
   dashboard: ALL,
   enquiries: [...MANAGERS, 'sales'],
+  marketing: [...MANAGERS, 'sales'],
   jobs: [...MANAGERS, 'hr'],
   applications: [...MANAGERS, 'hr'],
   posts: [...MANAGERS, 'editor'],

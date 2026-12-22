@@ -1,0 +1,277 @@
+/* Email marketing in the admin: contacts, templates, campaigns and the mail settings. */
+import { Router } from 'express';
+import { randomBytes } from 'node:crypto';
+import { db } from '../db.js';
+import { audit } from '../audit.js';
+import { requireAccess } from '../auth.js';
+import { audienceCount, firstOfAudience, queueCampaign, sentToday } from '../campaigns.js';
+import { buildEmail, getMailSettings, MAIL_DEFAULTS, publicMailSettings, saveMailPassword, sendMail, verifyMail } from '../mailer.js';
+import { bad, clean, EMAIL_RE, HttpError, notFound, page } from '../util.js';
+
+export const marketingRoutes = Router();
+const id = (req) => Number(req.params.id) || 0;
+const token = () => randomBytes(16).toString('hex');
+const tagList = (v) => [...new Set((Array.isArray(v) ? v : String(v || '').split(/[,;|]/)).map((t) => String(t).trim().toLowerCase().slice(0, 40)).filter(Boolean))].slice(0, 10);
+
+/* ---------- mail settings (managers only) ---------- */
+const mailSet = Router();
+mailSet.use(requireAccess('settings'));
+const MAIL_FIELDS = {
+  host: { type: 'text', max: 120, required: true }, port: { type: 'int', min: 1, max: 65535, required: true },
+  user: { type: 'email', required: true }, fromName: { type: 'text', max: 80 }, fromEmail: { type: 'email' }, replyTo: { type: 'email' },
+  dailyLimit: { type: 'int', min: 1, max: 2000, required: true }, gapSeconds: { type: 'int', min: 5, max: 3600, required: true },
+  footer: { type: 'text', max: 300, required: true },
+};
+mailSet.get('/', async (_req, res) => res.json({ ...publicMailSettings(await getMailSettings()), sentToday: await sentToday() }));
+mailSet.put('/', async (req, res) => {
+  const d = clean(req.body, MAIL_FIELDS);
+  await db.query("INSERT INTO settings (key, value) VALUES ('mail', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(d)]);
+  // the password is only replaced when a new one is typed; "clear" removes it
+  if (req.body?.clearPassword) await saveMailPassword('');
+  else if (typeof req.body?.password === 'string' && req.body.password.trim()) await saveMailPassword(req.body.password.replace(/\s+/g, ''));
+  await audit(req, 'update', 'settings', 'mail', 'Updated email sending settings');
+  res.json({ ...publicMailSettings(await getMailSettings()), sentToday: await sentToday() });
+});
+mailSet.post('/test', async (req, res) => {
+  const m = await getMailSettings();
+  if (!m.ready) throw bad('Save the email address and app password first');
+  try {
+    await verifyMail(m);
+    await sendMail({ to: req.user.email, subject: 'Test email from the Smart Stack admin', text: `This is a test from the admin's Email sending settings.\n\nIf you can read this, campaigns can be sent from ${m.fromEmail || m.user}.\n` }, m);
+  } catch (e) {
+    const login = e.code === 'EAUTH' || e.responseCode === 535;
+    throw new HttpError(422, login ? 'The mail server refused the sign-in. For Gmail use an App Password (Google Account → Security → App passwords), not the normal password.' : `Could not send: ${String(e.response || e.message).slice(0, 200)}`);
+  }
+  await audit(req, 'create', 'settings', 'mail', `Sent a test email to ${req.user.email}`);
+  res.json({ ok: true, to: req.user.email });
+});
+marketingRoutes.use('/mail-settings', mailSet);
+
+/* everything below: managers and sales */
+const mk = Router();
+mk.use(requireAccess('marketing'));
+
+/* ---------- contacts ---------- */
+const CONTACT_FIELDS = {
+  email: { type: 'email', required: true }, name: { type: 'text', max: 100 }, company: { type: 'text', max: 120 },
+  website: { type: 'text', max: 200 }, source: { type: 'text', max: 80 }, notes: { type: 'long', max: 2000 },
+};
+mk.get('/contacts', async (req, res) => {
+  const { page: p, size, offset } = page(req.query);
+  const where = []; const args = [];
+  if (req.query.q) { args.push(`%${String(req.query.q).slice(0, 100)}%`); where.push(`(email ILIKE $${args.length} OR name ILIKE $${args.length} OR company ILIKE $${args.length})`); }
+  if (['subscribed', 'unsubscribed', 'bounced'].includes(req.query.status)) { args.push(req.query.status); where.push(`status = $${args.length}`); }
+  if (req.query.tag) { args.push(JSON.stringify([String(req.query.tag)])); where.push(`tags @> $${args.length}::jsonb`); }
+  const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  const total = Number((await db.one(`SELECT count(*)::int AS n FROM contacts ${w}`, args)).n);
+  const rows = await db.rows(`SELECT id, email, name, company, website, tags, source, status, last_sent_at, created_at FROM contacts ${w} ORDER BY created_at DESC, id DESC LIMIT $${args.length + 1} OFFSET $${args.length + 2}`, [...args, size, offset]);
+  const counts = await db.rows('SELECT status, count(*)::int AS n FROM contacts GROUP BY status');
+  const tags = await db.rows("SELECT t AS tag, count(*)::int AS n FROM contacts, jsonb_array_elements_text(tags) t WHERE status = 'subscribed' GROUP BY t ORDER BY 2 DESC, 1 LIMIT 60");
+  res.json({ rows, total, page: p, size, counts, tags });
+});
+mk.get('/contacts/:id', async (req, res) => {
+  const c = await db.one('SELECT * FROM contacts WHERE id = $1', [id(req)]);
+  if (!c) throw notFound();
+  const sends = await db.rows('SELECT s.status, s.sent_at, s.error, c.name AS campaign FROM campaign_sends s JOIN campaigns c ON c.id = s.campaign_id WHERE s.contact_id = $1 ORDER BY s.id DESC LIMIT 20', [c.id]);
+  res.json({ ...c, unsub_token: undefined, sends });
+});
+mk.post('/contacts', async (req, res) => {
+  const d = clean(req.body, CONTACT_FIELDS);
+  if (await db.one('SELECT id FROM contacts WHERE email = $1', [d.email])) throw bad('This email is already in your contacts', { email: 'Already added' });
+  const c = await db.one('INSERT INTO contacts (email, name, company, website, source, notes, tags, unsub_token, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
+    [d.email, d.name, d.company, d.website, d.source, d.notes, JSON.stringify(tagList(req.body?.tags)), token(), req.user.id]);
+  await audit(req, 'create', 'contact', c.id, `Added contact ${c.email}`);
+  res.status(201).json(c);
+});
+mk.patch('/contacts/:id', async (req, res) => {
+  const old = await db.one('SELECT * FROM contacts WHERE id = $1', [id(req)]);
+  if (!old) throw notFound();
+  const { email: _e, ...fields } = CONTACT_FIELDS;
+  const d = clean(req.body, fields, { partial: true });
+  if ('tags' in (req.body || {})) d.tags = JSON.stringify(tagList(req.body.tags));
+  if (req.body?.status !== undefined) {
+    if (!['subscribed', 'unsubscribed'].includes(req.body.status)) throw bad('Unknown status');
+    // someone who unsubscribed decides for themselves; the team cannot sign them up again
+    if (req.body.status === 'subscribed' && old.status === 'unsubscribed') throw bad('This person unsubscribed. Only they can opt back in.');
+    d.status = req.body.status;
+    if (d.status === 'unsubscribed') d.unsubscribed_at = new Date();
+  }
+  const keys = Object.keys(d);
+  if (!keys.length) throw bad('Nothing to change');
+  const c = await db.one(`UPDATE contacts SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')}, updated_at = now() WHERE id = $1 RETURNING *`, [old.id, ...keys.map((k) => d[k])]);
+  await audit(req, 'update', 'contact', c.id, `Updated contact ${c.email}`);
+  res.json(c);
+});
+mk.delete('/contacts/:id', async (req, res) => {
+  const c = await db.one('DELETE FROM contacts WHERE id = $1 RETURNING email', [id(req)]);
+  if (!c) throw notFound();
+  await audit(req, 'delete', 'contact', id(req), `Deleted contact ${c.email}`);
+  res.json({ ok: true });
+});
+// many at once (from a spreadsheet). New emails are added; existing ones only get empty fields
+// filled and the extra tags; nobody's subscription status is changed.
+mk.post('/contacts/import', async (req, res) => {
+  const rows = Array.isArray(req.body?.rows) ? req.body.rows.slice(0, 5000) : [];
+  if (!rows.length) throw bad('No rows to import');
+  const extraTags = tagList(req.body?.tags);
+  const source = String(req.body?.source || 'Import').slice(0, 80);
+  let added = 0; let updated = 0; const invalid = [];
+  for (const [i, r] of rows.entries()) {
+    const email = String(r.email || '').trim().toLowerCase();
+    if (!EMAIL_RE.test(email) || email.length > 254) { if (invalid.length < 20) invalid.push(i + 2); continue; }
+    const name = String(r.name || '').trim().slice(0, 100);
+    const company = String(r.company || '').trim().slice(0, 120);
+    const website = String(r.website || '').trim().slice(0, 200);
+    const tags = tagList([...tagList(r.tags), ...extraTags]);
+    const old = await db.one('SELECT id, name, company, website, tags FROM contacts WHERE email = $1', [email]);
+    if (old) {
+      await db.query('UPDATE contacts SET name = $2, company = $3, website = $4, tags = $5, updated_at = now() WHERE id = $1',
+        [old.id, old.name || name, old.company || company, old.website || website, JSON.stringify(tagList([...(old.tags || []), ...tags]))]);
+      updated += 1;
+    } else {
+      await db.query('INSERT INTO contacts (email, name, company, website, tags, source, unsub_token, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
+        [email, name, company, website, JSON.stringify(tags), source, token(), req.user.id]);
+      added += 1;
+    }
+  }
+  await audit(req, 'create', 'contact', null, `Imported contacts: ${added} new, ${updated} updated`);
+  res.json({ added, updated, invalid: rows.length - added - updated, invalidRows: invalid });
+});
+// people who sent an enquiry through the website (they contacted us first)
+mk.post('/contacts/from-enquiries', async (req, res) => {
+  const list = await db.rows("SELECT DISTINCT ON (lower(email)) lower(email) AS email, name FROM enquiries WHERE status <> 'spam' ORDER BY lower(email), created_at DESC");
+  let added = 0;
+  for (const e of list) {
+    const r = await db.query("INSERT INTO contacts (email, name, tags, source, unsub_token, created_by) VALUES ($1, $2, '[\"enquiry\"]', 'Website enquiry', $3, $4) ON CONFLICT (email) DO NOTHING RETURNING id", [e.email, e.name, token(), req.user.id]);
+    added += r.rows.length;
+  }
+  await audit(req, 'create', 'contact', null, `Added ${added} contacts from website enquiries`);
+  res.json({ added });
+});
+
+/* ---------- templates ---------- */
+const TEMPLATE_FIELDS = { name: { type: 'text', max: 100, required: true }, subject: { type: 'text', max: 200 }, body: { type: 'long', max: 20000 } };
+mk.get('/templates', async (_req, res) => res.json(await db.rows('SELECT * FROM email_templates ORDER BY updated_at DESC')));
+mk.post('/templates', async (req, res) => {
+  const d = clean(req.body, TEMPLATE_FIELDS);
+  const t = await db.one('INSERT INTO email_templates (name, subject, body, created_by) VALUES ($1,$2,$3,$4) RETURNING *', [d.name, d.subject, d.body, req.user.id]);
+  await audit(req, 'create', 'template', t.id, `Created email template "${t.name}"`);
+  res.status(201).json(t);
+});
+mk.put('/templates/:id', async (req, res) => {
+  const d = clean(req.body, TEMPLATE_FIELDS);
+  const t = await db.one('UPDATE email_templates SET name = $2, subject = $3, body = $4, updated_at = now() WHERE id = $1 RETURNING *', [id(req), d.name, d.subject, d.body]);
+  if (!t) throw notFound();
+  await audit(req, 'update', 'template', t.id, `Updated email template "${t.name}"`);
+  res.json(t);
+});
+mk.delete('/templates/:id', async (req, res) => {
+  const t = await db.one('DELETE FROM email_templates WHERE id = $1 RETURNING name', [id(req)]);
+  if (!t) throw notFound();
+  await audit(req, 'delete', 'template', id(req), `Deleted email template "${t.name}"`);
+  res.json({ ok: true });
+});
+
+/* ---------- campaigns ---------- */
+const CAMPAIGN_FIELDS = { name: { type: 'text', max: 120, required: true }, subject: { type: 'text', max: 200 }, body: { type: 'long', max: 20000 } };
+const COUNTS = `(SELECT count(*)::int FROM campaign_sends s WHERE s.campaign_id = campaigns.id AND s.status = 'queued') AS queued,
+  (SELECT count(*)::int FROM campaign_sends s WHERE s.campaign_id = campaigns.id AND s.status = 'sent') AS sent,
+  (SELECT count(*)::int FROM campaign_sends s WHERE s.campaign_id = campaigns.id AND s.status = 'failed') AS failed,
+  (SELECT count(*)::int FROM campaign_sends s WHERE s.campaign_id = campaigns.id AND s.status = 'skipped') AS skipped,
+  (SELECT count(*)::int FROM campaign_sends s JOIN contacts k ON k.id = s.contact_id WHERE s.campaign_id = campaigns.id AND k.status = 'unsubscribed' AND k.unsubscribed_at >= campaigns.started_at) AS unsubscribed`;
+const audienceIn = (b) => ({ tags: tagList(b?.audience?.tags) });
+async function campaignOut(c) {
+  const m = await getMailSettings();
+  return { ...c, audienceSize: await audienceCount(c.audience), mailReady: m.ready, dailyLimit: m.dailyLimit, gapSeconds: m.gapSeconds, sentToday: await sentToday() };
+}
+const load = async (req) => {
+  const c = await db.one(`SELECT campaigns.*, ${COUNTS} FROM campaigns WHERE id = $1`, [id(req)]);
+  if (!c) throw notFound();
+  return c;
+};
+
+mk.get('/campaigns', async (req, res) => {
+  const { page: p, size, offset } = page(req.query);
+  const total = Number((await db.one('SELECT count(*)::int AS n FROM campaigns')).n);
+  const rows = await db.rows(`SELECT campaigns.*, ${COUNTS} FROM campaigns ORDER BY created_at DESC LIMIT $1 OFFSET $2`, [size, offset]);
+  const m = await getMailSettings();
+  res.json({ rows, total, page: p, size, mailReady: m.ready, sentToday: await sentToday(), dailyLimit: m.dailyLimit });
+});
+mk.post('/audience', async (req, res) => res.json({ count: await audienceCount(audienceIn(req.body)) }));
+mk.get('/campaigns/:id', async (req, res) => res.json(await campaignOut(await load(req))));
+mk.post('/campaigns', async (req, res) => {
+  const d = clean(req.body, CAMPAIGN_FIELDS);
+  const c = await db.one('INSERT INTO campaigns (name, subject, body, audience, created_by) VALUES ($1,$2,$3,$4,$5) RETURNING *', [d.name, d.subject, d.body, JSON.stringify(audienceIn(req.body)), req.user.id]);
+  await audit(req, 'create', 'campaign', c.id, `Created campaign "${c.name}"`);
+  res.status(201).json(await campaignOut(await load({ params: { id: c.id } })));
+});
+mk.put('/campaigns/:id', async (req, res) => {
+  const old = await load(req);
+  if (!['draft', 'paused'].includes(old.status)) throw bad('Only a draft or paused campaign can be edited');
+  const d = clean(req.body, CAMPAIGN_FIELDS);
+  await db.query('UPDATE campaigns SET name = $2, subject = $3, body = $4, audience = $5, updated_at = now() WHERE id = $1', [old.id, d.name, d.subject, d.body, JSON.stringify(audienceIn(req.body))]);
+  await audit(req, 'update', 'campaign', old.id, `Updated campaign "${d.name}"`);
+  res.json(await campaignOut(await load(req)));
+});
+// how the email looks for one real contact (or a sample person)
+mk.post('/campaigns/preview', async (req, res) => {
+  const m = await getMailSettings();
+  const sample = (await firstOfAudience(audienceIn(req.body))) || { name: 'Sarah Khan', company: 'Example Ltd', email: 'sarah@example.com', unsub_token: 'preview' };
+  const e = buildEmail({ subject: String(req.body?.subject || ''), body: String(req.body?.body || '') }, sample, m);
+  res.json({ to: sample.email, subject: e.subject, text: e.text, html: e.html });
+});
+mk.post('/campaigns/test', async (req, res) => {
+  const m = await getMailSettings();
+  if (!m.ready) throw bad('Set up Email sending in Settings first');
+  const sample = (await firstOfAudience(audienceIn(req.body))) || { name: req.user.name, company: 'Your Company', email: req.user.email };
+  const e = buildEmail({ subject: `[TEST] ${req.body?.subject || ''}`, body: String(req.body?.body || '') }, { ...sample, unsub_token: 'test' }, m);
+  try { await sendMail({ ...e, to: req.user.email }, m); } catch (x) { throw new HttpError(422, `Could not send the test: ${String(x.response || x.message).slice(0, 200)}`); }
+  res.json({ ok: true, to: req.user.email });
+});
+mk.post('/campaigns/:id/start', async (req, res) => {
+  const c = await load(req);
+  if (!['draft', 'paused'].includes(c.status)) throw bad('This campaign has already finished');
+  if (!c.subject.trim() || !c.body.trim()) throw bad('Write a subject and a message first');
+  const m = await getMailSettings();
+  if (!m.ready) throw bad('Set up Email sending in Settings first');
+  const added = await queueCampaign(c);
+  const queued = Number(c.queued) + added;
+  if (!queued) throw bad('Nobody to send to: no subscribed contacts match this audience');
+  await db.query("UPDATE campaigns SET status = 'sending', started_at = coalesce(started_at, now()), updated_at = now() WHERE id = $1", [c.id]);
+  await audit(req, 'update', 'campaign', c.id, `Started campaign "${c.name}" (${queued} emails queued)`);
+  res.json(await campaignOut(await load(req)));
+});
+mk.post('/campaigns/:id/pause', async (req, res) => {
+  const c = await load(req);
+  if (c.status !== 'sending') throw bad('This campaign is not sending');
+  await db.query("UPDATE campaigns SET status = 'paused', updated_at = now() WHERE id = $1", [c.id]);
+  await audit(req, 'update', 'campaign', c.id, `Paused campaign "${c.name}"`);
+  res.json(await campaignOut(await load(req)));
+});
+mk.post('/campaigns/:id/cancel', async (req, res) => {
+  const c = await load(req);
+  if (!['sending', 'paused'].includes(c.status)) throw bad('Only a sending or paused campaign can be stopped');
+  await db.query("UPDATE campaign_sends SET status = 'skipped', error = 'Campaign stopped' WHERE campaign_id = $1 AND status = 'queued'", [c.id]);
+  await db.query("UPDATE campaigns SET status = 'cancelled', finished_at = now(), updated_at = now() WHERE id = $1", [c.id]);
+  await audit(req, 'update', 'campaign', c.id, `Stopped campaign "${c.name}"`);
+  res.json(await campaignOut(await load(req)));
+});
+mk.get('/campaigns/:id/sends', async (req, res) => {
+  const { page: p, size, offset } = page(req.query);
+  const args = [id(req)];
+  let w = 'WHERE s.campaign_id = $1';
+  if (['queued', 'sent', 'failed', 'skipped'].includes(req.query.status)) { args.push(req.query.status); w += ` AND s.status = $2`; }
+  const total = Number((await db.one(`SELECT count(*)::int AS n FROM campaign_sends s ${w}`, args)).n);
+  const rows = await db.rows(`SELECT s.id, s.email, s.status, s.error, s.sent_at, k.name, k.company, k.status AS contact_status FROM campaign_sends s LEFT JOIN contacts k ON k.id = s.contact_id ${w} ORDER BY s.sent_at DESC NULLS LAST, s.id LIMIT $${args.length + 1} OFFSET $${args.length + 2}`, [...args, size, offset]);
+  res.json({ rows, total, page: p, size });
+});
+mk.delete('/campaigns/:id', async (req, res) => {
+  const c = await load(req);
+  if (['sending', 'paused'].includes(c.status)) throw bad('Stop the campaign before deleting it');
+  await db.query('DELETE FROM campaigns WHERE id = $1', [c.id]);
+  await audit(req, 'delete', 'campaign', c.id, `Deleted campaign "${c.name}"`);
+  res.json({ ok: true });
+});
+
+marketingRoutes.use(mk);
+export { MAIL_DEFAULTS };

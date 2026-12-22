@@ -9,7 +9,7 @@ const ROLE_HELP = {
   admin: 'Everything except managing Super Admins',
   hr: 'Job posts, applications and media',
   editor: 'Blog posts, projects and media',
-  sales: 'Enquiries',
+  sales: 'Enquiries and email campaigns',
 };
 const PW_HINT = 'At least 10 characters with letters and a number. They can change it after signing in.';
 

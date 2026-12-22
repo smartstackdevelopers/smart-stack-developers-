@@ -8,6 +8,10 @@ import { Avatar, Button, ConfirmProvider, Input, Spinner, ToastProvider } from '
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Enquiries = lazy(() => import('./pages/Enquiries'));
+const Campaigns = lazy(() => import('./pages/Campaigns'));
+const CampaignEdit = lazy(() => import('./pages/CampaignEdit'));
+const Contacts = lazy(() => import('./pages/Contacts'));
+const Templates = lazy(() => import('./pages/Templates'));
 const Jobs = lazy(() => import('./pages/Jobs'));
 const JobEdit = lazy(() => import('./pages/JobEdit'));
 const Applications = lazy(() => import('./pages/Applications'));
@@ -27,6 +31,7 @@ export const useAuth = () => useContext(AuthCtx);
 const NAV = [
   ['Overview', [['dashboard', '/admin', 'chart', 'Dashboard']]],
   ['Sales', [['enquiries', '/admin/enquiries', 'msg', 'Enquiries']]],
+  ['Marketing', [['marketing', '/admin/campaigns', 'mail', 'Email campaigns'], ['marketing', '/admin/contacts', 'users', 'Contacts'], ['marketing', '/admin/templates', 'file', 'Templates']]],
   ['Hiring', [['jobs', '/admin/jobs', 'users', 'Job posts'], ['applications', '/admin/applications', 'file', 'Applications']]],
   ['Content', [['posts', '/admin/posts', 'layers', 'Blog / Insights'], ['projects', '/admin/projects', 'star', 'Projects'], ['media', '/admin/media', 'image', 'Media library']]],
   ['Administration', [['users', '/admin/users', 'user', 'Team & roles'], ['audit', '/admin/audit', 'clock', 'Activity log'], ['settings', '/admin/settings', 'shield', 'Settings']]],
@@ -81,7 +86,7 @@ function Shell({ children }) {
           <div key={g} className="mt-4">
             <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[1px] text-[#6f8cb3] uppercase">{g}</p>
             {items.map(([k, to, ic, label]) => (
-              <NavLink key={k} to={to} end={to === '/admin'} className={({ isActive }) => `mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${isActive ? 'bg-accent text-white' : 'text-[#c9d6e8] hover:bg-white/8 hover:text-white'}`}>
+              <NavLink key={to} to={to} end={to === '/admin'} className={({ isActive }) => `mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${isActive ? 'bg-accent text-white' : 'text-[#c9d6e8] hover:bg-white/8 hover:text-white'}`}>
                 <Icon name={ic} className="h-[18px] w-[18px]" />{label}
               </NavLink>
             ))}
@@ -155,6 +160,10 @@ export default function AdminApp() {
             <Routes>
               <Route index element={<Dashboard />} />
               <Route path="enquiries" element={<Guard section="enquiries"><Enquiries /></Guard>} />
+              <Route path="campaigns" element={<Guard section="marketing"><Campaigns /></Guard>} />
+              <Route path="campaigns/:id" element={<Guard section="marketing"><CampaignEdit /></Guard>} />
+              <Route path="contacts" element={<Guard section="marketing"><Contacts /></Guard>} />
+              <Route path="templates" element={<Guard section="marketing"><Templates /></Guard>} />
               <Route path="jobs" element={<Guard section="jobs"><Jobs /></Guard>} />
               <Route path="jobs/:id" element={<Guard section="jobs"><JobEdit /></Guard>} />
               <Route path="applications" element={<Guard section="applications"><Applications /></Guard>} />

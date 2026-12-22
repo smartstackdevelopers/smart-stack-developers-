@@ -35,4 +35,12 @@ export const config = {
   origins: (env.ALLOWED_ORIGINS || 'http://localhost:5190,http://127.0.0.1:5190').split(',').map((s) => s.trim()).filter(Boolean),
   // behind nginx (and Vercel) the client address comes from X-Forwarded-For
   trustProxy: env.TRUST_PROXY || 'loopback',
+  // public website address, used in unsubscribe links (they reach this API through the site)
+  siteUrl: (env.PUBLIC_SITE_URL || 'https://smartstack-developers.vercel.app').replace(/\/+$/, ''),
+  // encrypts stored secrets such as the mail app password (falls back to the session secret)
+  dataKey: env.DATA_KEY || env.JWT_SECRET || '',
+  // "json" = do not really send mail (tests and local trials); anything else = SMTP
+  mailTransport: env.MAIL_TRANSPORT || 'smtp',
 };
+// in dev without a fixed secret, stored secrets only last until the next restart
+if (!config.dataKey) config.dataKey = config.jwtSecret;

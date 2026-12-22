@@ -11,6 +11,7 @@ import { CV_DIR, IMAGE_DIR, imageUpload, removeFile, saveImage } from '../upload
 import { bad, clean, HttpError, notFound, page } from '../util.js';
 import { crudRoutes } from './crud.js';
 import { settingsRoutes } from './settings.js';
+import { marketingRoutes } from './marketing.js';
 
 export const adminRoutes = Router();
 adminRoutes.use(requireAuth);
@@ -303,3 +304,4 @@ adminRoutes.get('/audit', requireAccess('audit'), async (req, res) => {
 });
 
 adminRoutes.use('/settings', settingsRoutes);
+adminRoutes.use('/marketing', marketingRoutes);

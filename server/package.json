@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "description": "Admin API for the Smart Stack Developers website: login, enquiries, hiring, blog, projects, media",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
@@ -19,6 +21,7 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
+    "nodemailer": "^7.0.13",
     "pg": "^8.16.0",
     "sharp": "^0.34.3"
   },

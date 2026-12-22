@@ -1,5 +1,5 @@
 /* What the website reads (published content only) and the two public forms. */
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { join } from 'node:path';
 import { db } from '../db.js';
 import { audit } from '../audit.js';
@@ -7,6 +7,8 @@ import { jobCard, jobFull, postCard, postFull, projectCard, projectFull } from '
 import { cvUpload, IMAGE_DIR, saveCv } from '../uploads.js';
 import { clean, clientIp, HttpError, limiter, notFound } from '../util.js';
 import { getSettings } from './settings.js';
+import { config } from '../config.js';
+import { sendMail } from '../mailer.js';
 
 export const publicRoutes = Router();
 
@@ -120,6 +122,39 @@ publicRoutes.post('/applications', (req, res, next) => cvUpload(req, res, (err) 
   );
   await audit({ ip: req.ip }, 'create', 'application', r.id, `${d.name} applied for ${job?.title || 'a general role'}`);
   res.status(201).json({ ok: true });
+  // alert for HR when email sending is set up (never delays or fails the application)
+  if (s.careers.notifyEmail) {
+    sendMail({
+      to: s.careers.notifyEmail,
+      subject: `New application: ${job?.title || 'General application'} from ${d.name}`,
+      text: `${d.name} (${d.email}) applied for ${job?.title || 'a general role'}${d.location ? `, based in ${d.location}` : ''}.\n${cv ? 'A CV is attached in the admin.' : 'No CV, only a note.'}\n\nOpen it: ${config.siteUrl}/admin/applications\n`,
+    }).catch((e) => { if (e.status !== 409) console.error('[applications] alert email failed:', e.message); });
+  }
+});
+
+/* ---------- unsubscribe from marketing email ---------- */
+// The link opens a page with a button (so mail scanners that open links do not unsubscribe
+// anyone); the button, and mail apps' one-click unsubscribe, send a POST.
+const unsubPage = (title, text, button) => `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} | Smart Stack Developers</title></head>
+<body style="margin:0;background:#05193b;font:16px/1.6 Arial,Helvetica,sans-serif;color:#1d2b3f;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
+<main style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:32px;box-sizing:border-box"><p style="margin:0 0 6px;font-weight:700;color:#0a76db">Smart Stack Developers</p><h1 style="margin:0 0 10px;font-size:22px">${title}</h1><p style="margin:0">${text}</p>
+${button ? '<form method="post" style="margin-top:22px"><button type="submit" style="background:#0a76db;color:#fff;border:0;border-radius:8px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer">Unsubscribe</button></form>' : ''}</main></body></html>`;
+const unsubHeaders = (res) => res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'" });
+publicRoutes.get('/unsubscribe/:token', async (req, res) => {
+  unsubHeaders(res);
+  const c = /^[a-f0-9]{32}$/.test(req.params.token) ? await db.one('SELECT status FROM contacts WHERE unsub_token = $1', [req.params.token]) : null;
+  if (!c) return res.status(404).send(unsubPage('Link not found', 'This unsubscribe link is not valid. Email info@smartstackdevelopers.com and we will remove you by hand.'));
+  if (c.status === 'unsubscribed') return res.send(unsubPage('You are unsubscribed', 'You will not get any more marketing emails from us.'));
+  res.send(unsubPage('Unsubscribe?', 'Press the button and we will stop sending you marketing emails.', true));
+});
+publicRoutes.post('/unsubscribe/:token', express.urlencoded({ extended: false, limit: '2kb' }), async (req, res) => {
+  unsubHeaders(res);
+  const c = /^[a-f0-9]{32}$/.test(req.params.token)
+    ? await db.one("UPDATE contacts SET status = 'unsubscribed', unsubscribed_at = coalesce(unsubscribed_at, now()), updated_at = now() WHERE unsub_token = $1 RETURNING id, email", [req.params.token])
+    : null;
+  if (!c) return res.status(404).send(unsubPage('Link not found', 'This unsubscribe link is not valid. Email info@smartstackdevelopers.com and we will remove you by hand.'));
+  await audit({ ip: req.ip }, 'update', 'contact', c.id, `${c.email} unsubscribed`);
+  res.send(unsubPage('You are unsubscribed', 'Done. You will not get any more marketing emails from us.'));
 });
 
 /* ---------- uploaded images ---------- */
