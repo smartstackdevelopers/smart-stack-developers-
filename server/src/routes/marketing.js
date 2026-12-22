@@ -32,6 +32,11 @@ const MAIL_FIELDS = {
 mailSet.get('/', async (_req, res) => res.json({ ...publicMailSettings(await getMailSettings()), sentToday: await sentToday() }));
 mailSet.put('/', async (req, res) => {
   const d = clean(req.body, MAIL_FIELDS);
+  const typed = typeof req.body?.password === 'string' ? req.body.password.replace(/\s+/g, '') : '';
+  // Google App Passwords are 16 letters; anything else is the normal password, which Gmail refuses
+  if (typed && /gmail\.com$/i.test(d.host) && !/^[a-z]{16}$/i.test(typed)) {
+    throw bad('This is not a Google App Password', { password: 'Gmail needs an App Password: 16 small letters from Google Account → Security → App passwords. Your normal Gmail password will not work.' });
+  }
   await db.query("INSERT INTO settings (key, value) VALUES ('mail', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(d)]);
   // the password is only replaced when a new one is typed; "clear" removes it
   if (req.body?.clearPassword) await saveMailPassword('');

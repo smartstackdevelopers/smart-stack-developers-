@@ -53,6 +53,13 @@ after(async () => { server.close(); await db.close(); rmSync(tmp, { recursive: t
 test('mail settings keep the password secret', async () => {
   assert.equal((await call('sales', 'GET', '/admin/marketing/mail-settings')).status, 403);
   assert.equal((await call('boss', 'POST', '/admin/marketing/mail-settings/test')).status, 422);
+  // a normal-looking password is refused for Gmail before it is stored
+  const normal = await call('boss', 'PUT', '/admin/marketing/mail-settings', {
+    host: 'smtp.gmail.com', port: 465, user: 'sender@example.test', dailyLimit: 2, gapSeconds: 5, footer: 'x', password: `Ab${randomBytes(6).toString('hex')}!9`,
+  });
+  assert.equal(normal.status, 422);
+  assert.ok(normal.json.fields?.password);
+  assert.ok(!(await db.one("SELECT 1 AS x FROM settings WHERE key = 'mail_secret'")), 'nothing stored');
   const saved = await call('boss', 'PUT', '/admin/marketing/mail-settings', {
     host: 'smtp.gmail.com', port: 465, user: 'Sender@Example.test', fromName: 'Smart Stack', dailyLimit: 2, gapSeconds: 5,
     footer: 'Smart Stack Developers Ltd, London', password: 'abcd efgh ijkl mnop',

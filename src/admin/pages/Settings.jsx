@@ -59,7 +59,7 @@ function MailSettings() {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="Send from (sign-in email)" type="email" value={f.user} onChange={set('user')} error={err.user} placeholder="you@gmail.com" autoComplete="off" />
-            <Input label={f.hasPassword ? 'App password (saved; type to replace)' : 'App password'} type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder={f.hasPassword ? '••••••••••••••••' : '16 letters from Google'} autoComplete="new-password" />
+            <Input label={f.hasPassword ? 'App password (saved; type to replace)' : 'App password'} type="password" value={pw} onChange={(e) => setPw(e.target.value)} error={err.password} placeholder={f.hasPassword ? '••••••••••••••••' : '16 letters from Google'} autoComplete="new-password" />
             <Input label="Sender name" value={f.fromName} onChange={set('fromName')} error={err.fromName} />
             <Input label="Replies go to (optional)" type="email" value={f.replyTo} onChange={set('replyTo')} error={err.replyTo} hint="Empty = the sending address" />
             <Input label="Emails per day (max)" type="number" value={f.dailyLimit} onChange={num('dailyLimit')} error={err.dailyLimit} hint={gmail ? 'Gmail allows about 500. Stay under 100 for a new account.' : 'Check your provider\'s limit'} />
