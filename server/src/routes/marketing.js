@@ -11,6 +11,13 @@ import { bad, clean, EMAIL_RE, HttpError, notFound, page } from '../util.js';
 export const marketingRoutes = Router();
 const id = (req) => Number(req.params.id) || 0;
 const token = () => randomBytes(16).toString('hex');
+// a plain explanation of why the mail server said no
+function mailError(e) {
+  const login = e.code === 'EAUTH' || e.responseCode === 535;
+  return new HttpError(422, login
+    ? 'Gmail refused the sign-in (wrong password). Use an App Password: turn on 2-Step Verification, then Google Account → Security → App passwords. Your normal Gmail password does not work here.'
+    : `Could not reach the mail server: ${String(e.response || e.message).slice(0, 200)}`);
+}
 const tagList = (v) => [...new Set((Array.isArray(v) ? v : String(v || '').split(/[,;|]/)).map((t) => String(t).trim().toLowerCase().slice(0, 40)).filter(Boolean))].slice(0, 10);
 
 /* ---------- mail settings (managers only) ---------- */
@@ -38,10 +45,7 @@ mailSet.post('/test', async (req, res) => {
   try {
     await verifyMail(m);
     await sendMail({ to: req.user.email, subject: 'Test email from the Smart Stack admin', text: `This is a test from the admin's Email sending settings.\n\nIf you can read this, campaigns can be sent from ${m.fromEmail || m.user}.\n` }, m);
-  } catch (e) {
-    const login = e.code === 'EAUTH' || e.responseCode === 535;
-    throw new HttpError(422, login ? 'The mail server refused the sign-in. For Gmail use an App Password (Google Account → Security → App passwords), not the normal password.' : `Could not send: ${String(e.response || e.message).slice(0, 200)}`);
-  }
+  } catch (e) { throw mailError(e); }
   await audit(req, 'create', 'settings', 'mail', `Sent a test email to ${req.user.email}`);
   res.json({ ok: true, to: req.user.email });
 });
@@ -182,7 +186,9 @@ const COUNTS = `(SELECT count(*)::int FROM campaign_sends s WHERE s.campaign_id 
 const audienceIn = (b) => ({ tags: tagList(b?.audience?.tags) });
 async function campaignOut(c) {
   const m = await getMailSettings();
-  return { ...c, audienceSize: await audienceCount(c.audience), mailReady: m.ready, dailyLimit: m.dailyLimit, gapSeconds: m.gapSeconds, sentToday: await sentToday() };
+  const last = c.status === 'paused' ? await db.one("SELECT error FROM campaign_sends WHERE campaign_id = $1 AND status IN ('queued', 'failed') AND error IS NOT NULL ORDER BY id DESC LIMIT 1", [c.id]) : null;
+  const pauseReason = last ? (/^535|invalid login/i.test(last.error) ? 'login' : 'connection') : null;
+  return { ...c, pauseReason, audienceSize: await audienceCount(c.audience), mailReady: m.ready, dailyLimit: m.dailyLimit, gapSeconds: m.gapSeconds, sentToday: await sentToday() };
 }
 const load = async (req) => {
   const c = await db.one(`SELECT campaigns.*, ${COUNTS} FROM campaigns WHERE id = $1`, [id(req)]);
@@ -225,7 +231,7 @@ mk.post('/campaigns/test', async (req, res) => {
   if (!m.ready) throw bad('Set up Email sending in Settings first');
   const sample = (await firstOfAudience(audienceIn(req.body))) || { name: req.user.name, company: 'Your Company', email: req.user.email };
   const e = buildEmail({ subject: `[TEST] ${req.body?.subject || ''}`, body: String(req.body?.body || '') }, { ...sample, unsub_token: 'test' }, m);
-  try { await sendMail({ ...e, to: req.user.email }, m); } catch (x) { throw new HttpError(422, `Could not send the test: ${String(x.response || x.message).slice(0, 200)}`); }
+  try { await sendMail({ ...e, to: req.user.email }, m); } catch (x) { throw mailError(x); }
   res.json({ ok: true, to: req.user.email });
 });
 mk.post('/campaigns/:id/start', async (req, res) => {
@@ -234,8 +240,12 @@ mk.post('/campaigns/:id/start', async (req, res) => {
   if (!c.subject.trim() || !c.body.trim()) throw bad('Write a subject and a message first');
   const m = await getMailSettings();
   if (!m.ready) throw bad('Set up Email sending in Settings first');
+  // sign in first, so a wrong password shows here and not as a paused campaign
+  try { await verifyMail(m); } catch (e) { throw mailError(e); }
+  // emails that failed only because of the old sign-in problem get another go
+  const retry = await db.query("UPDATE campaign_sends SET status = 'queued', error = NULL WHERE campaign_id = $1 AND status = 'failed' AND (error LIKE '535%' OR error ILIKE '%invalid login%' OR error ILIKE '%ECONN%' OR error ILIKE '%ETIMEDOUT%') RETURNING id", [c.id]);
   const added = await queueCampaign(c);
-  const queued = Number(c.queued) + added;
+  const queued = Number(c.queued) + retry.rows.length + added;
   if (!queued) throw bad('Nobody to send to: no subscribed contacts match this audience');
   await db.query("UPDATE campaigns SET status = 'sending', started_at = coalesce(started_at, now()), updated_at = now() WHERE id = $1", [c.id]);
   await audit(req, 'update', 'campaign', c.id, `Started campaign "${c.name}" (${queued} emails queued)`);

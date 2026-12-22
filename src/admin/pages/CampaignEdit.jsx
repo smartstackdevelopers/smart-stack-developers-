@@ -127,7 +127,8 @@ export default function CampaignEdit() {
             <Progress c={c} />
             <p className="text-[13px] text-[#66758a]">{c.queued} waiting · {c.skipped} skipped · {c.unsubscribed} unsubscribed · sent today {c.sentToday}/{c.dailyLimit}</p>
           </div>
-          {c.status === 'paused' && c.failed > 0 && <p className="mt-3 text-[13px] text-[#b0352a]">Paused. If the mail server refused the sign-in, check the app password in Settings, then resume.</p>}
+          {c.pauseReason === 'login' && <p className="mt-3 text-[13px] text-[#b0352a]">Paused because Gmail refused the sign-in (wrong password). In Settings → Email sending, paste a Google <b>App Password</b> (not your normal Gmail password) and press "Save and send me a test". When that works, come back and press Resume. No one has been skipped.</p>}
+          {c.pauseReason === 'connection' && <p className="mt-3 text-[13px] text-[#b0352a]">Paused because the mail server could not be reached. Press Resume to try again. No one has been skipped.</p>}
         </Card>
       )}
 

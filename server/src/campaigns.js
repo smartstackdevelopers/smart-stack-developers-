@@ -58,10 +58,12 @@ export async function tick({ force = false } = {}) {
         await db.query('UPDATE contacts SET last_sent_at = now() WHERE id = $1', [next.contact_id]);
       } catch (e) {
         const permanent = Number(e.responseCode) >= 550 && Number(e.responseCode) < 560;
-        await db.query("UPDATE campaign_sends SET status = 'failed', error = $2 WHERE id = $1", [next.id, String(e.response || e.message).slice(0, 300)]);
-        if (permanent) await db.query("UPDATE contacts SET status = 'bounced', updated_at = now() WHERE id = $1", [next.contact_id]);
-        // a login or connection problem stops the campaign so it does not fail every address
-        if (e.code === 'EAUTH' || e.responseCode === 535 || e.code === 'ECONNECTION' || e.code === 'ETIMEDOUT') {
+        // a login or connection problem is not this person's fault: keep them in the queue
+        // and pause the campaign, so nothing is lost and it can be resumed once fixed
+        const ours = e.code === 'EAUTH' || e.responseCode === 535 || e.code === 'ECONNECTION' || e.code === 'ETIMEDOUT' || e.code === 'ESOCKET';
+        await db.query('UPDATE campaign_sends SET status = $3, error = $2 WHERE id = $1', [next.id, String(e.response || e.message).slice(0, 300), ours ? 'queued' : 'failed']);
+        if (permanent && !ours) await db.query("UPDATE contacts SET status = 'bounced', updated_at = now() WHERE id = $1", [next.contact_id]);
+        if (ours) {
           await db.query("UPDATE campaigns SET status = 'paused', updated_at = now() WHERE id = $1", [next.campaign_id]);
           console.error('[campaigns] paused: mail server refused', e.code || '', e.responseCode || '');
         }
