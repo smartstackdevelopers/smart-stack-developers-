@@ -27,22 +27,30 @@ const mailSet = Router();
 mailSet.use(requireAccess('settings'));
 const MAIL_FIELDS = {
   host: { type: 'text', max: 120, required: true }, port: { type: 'int', min: 1, max: 65535, required: true },
-  user: { type: 'email', required: true }, fromName: { type: 'text', max: 80 }, fromEmail: { type: 'email' }, replyTo: { type: 'email' },
+  user: { type: 'text', max: 254, required: true }, fromName: { type: 'text', max: 80 }, fromEmail: { type: 'email' }, replyTo: { type: 'email' },
   dailyLimit: { type: 'int', min: 1, max: 2000, required: true }, gapSeconds: { type: 'int', min: 5, max: 3600, required: true },
   footer: { type: 'text', max: 300, required: true },
 };
 mailSet.get('/', async (_req, res) => res.json({ ...publicMailSettings(await getMailSettings()), sentToday: await sentToday() }));
 mailSet.put('/', async (req, res) => {
   const d = clean(req.body, MAIL_FIELDS);
-  const typed = typeof req.body?.password === 'string' ? req.body.password.replace(/\s+/g, '') : '';
+  // the sign-in is usually an email; some services use a plain name (Resend: "resend")
+  d.user = d.user.trim();
+  if (EMAIL_RE.test(d.user)) d.user = d.user.toLowerCase();
+  else if (/[\s<>"]/.test(d.user)) throw bad('Check the sign-in', { user: 'Use the email address, or the sign-in name your mail service gives' });
+  else if (!d.fromEmail) throw bad('Add the From address', { fromEmail: 'Needed when the sign-in is not an email, e.g. info@your-domain for Resend' });
+  const gmail = /gmail\.com$/i.test(d.host);
+  // Gmail shows App Passwords in groups with spaces; other passwords are kept exactly as typed
+  const raw = typeof req.body?.password === 'string' ? req.body.password : '';
+  const typed = gmail ? raw.replace(/\s+/g, '') : raw.trim();
   // Google App Passwords are 16 letters; anything else is the normal password, which Gmail refuses
-  if (typed && /gmail\.com$/i.test(d.host) && !/^[a-z]{16}$/i.test(typed)) {
+  if (typed && gmail && !/^[a-z]{16}$/i.test(typed)) {
     throw bad('This is not a Google App Password', { password: 'Gmail needs an App Password: 16 small letters from Google Account → Security → App passwords. Your normal Gmail password will not work.' });
   }
   await db.query("INSERT INTO settings (key, value) VALUES ('mail', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(d)]);
   // the password is only replaced when a new one is typed; "clear" removes it
   if (req.body?.clearPassword) await saveMailPassword('');
-  else if (typeof req.body?.password === 'string' && req.body.password.trim()) await saveMailPassword(req.body.password.replace(/\s+/g, ''));
+  else if (typed) await saveMailPassword(typed);
   await audit(req, 'update', 'settings', 'mail', 'Updated email sending settings');
   res.json({ ...publicMailSettings(await getMailSettings()), sentToday: await sentToday() });
 });

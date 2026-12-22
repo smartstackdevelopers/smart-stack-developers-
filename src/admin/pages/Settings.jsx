@@ -58,21 +58,21 @@ function MailSettings() {
       <Card title="Email sending (campaigns and alerts)" actions={<span className={`text-[12px] font-semibold ${f.hasPassword ? 'text-[#1b7a43]' : 'text-[#b26b00]'}`}>{f.hasPassword ? `Ready · ${f.sentToday} sent today` : 'Not set up'}</span>}>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Send from (sign-in email)" type="email" value={f.user} onChange={set('user')} error={err.user} placeholder="you@gmail.com" autoComplete="off" />
-            <Input label={f.hasPassword ? 'App password (saved; type to replace)' : 'App password'} type="password" value={pw} onChange={(e) => setPw(e.target.value)} error={err.password} placeholder={f.hasPassword ? '••••••••••••••••' : '16 letters from Google'} autoComplete="new-password" />
+            <Input label="Sign-in (email, or resend for Resend)" value={f.user} onChange={set('user')} error={err.user} placeholder="info@your-domain.com" autoComplete="off" />
+            <Input label={f.hasPassword ? 'Password / App password / API key (saved; type to replace)' : 'Password / App password / API key'} type="password" value={pw} onChange={(e) => setPw(e.target.value)} error={err.password} placeholder={f.hasPassword ? '••••••••••••••••' : '16 letters from Google'} autoComplete="new-password" />
             <Input label="Sender name" value={f.fromName} onChange={set('fromName')} error={err.fromName} />
             <Input label="Replies go to (optional)" type="email" value={f.replyTo} onChange={set('replyTo')} error={err.replyTo} hint="Empty = the sending address" />
             <Input label="Emails per day (max)" type="number" value={f.dailyLimit} onChange={num('dailyLimit')} error={err.dailyLimit} hint={gmail ? 'Gmail allows about 500. Stay under 100 for a new account.' : 'Check your provider\'s limit'} />
             <Input label="Seconds between emails" type="number" value={f.gapSeconds} onChange={num('gapSeconds')} error={err.gapSeconds} hint="30–60 looks like a person sending" />
             <TextArea className="sm:col-span-2" label="Footer (company name and address, required by law)" rows={2} value={f.footer} onChange={set('footer')} error={err.footer} />
-            <details className="sm:col-span-2 text-[13px] text-[#3b4a5e]">
+            <details open={!gmail || !!err.fromEmail || !!err.host} className="sm:col-span-2 text-[13px] text-[#3b4a5e]">
               <summary className="cursor-pointer font-semibold">Mail server (change when moving to the company domain)</summary>
               <div className="mt-3 grid gap-4 sm:grid-cols-3">
                 <Input label="SMTP server" value={f.host} onChange={set('host')} error={err.host} />
                 <Input label="Port" type="number" value={f.port} onChange={num('port')} error={err.port} />
-                <Input label="From address (if not the sign-in)" type="email" value={f.fromEmail} onChange={set('fromEmail')} error={err.fromEmail} />
+                <Input label="From address (needed for Resend)" type="email" value={f.fromEmail} onChange={set('fromEmail')} error={err.fromEmail} />
               </div>
-              <p className="mt-2 text-[12px] text-[#7a8798]">Gmail: smtp.gmail.com, port 465. Resend (after the domain is verified): smtp.resend.com, port 465, sign-in "resend", password = the Resend API key.</p>
+              <p className="mt-2 text-[12px] text-[#7a8798]">Gmail: smtp.gmail.com, port 465. Resend (after the domain is verified in Resend): smtp.resend.com, port 465, sign-in "resend", password = a Resend API key, From address = info@your-domain. Namecheap Private Email: mail.privateemail.com, port 465, sign-in = the full mailbox address.</p>
             </details>
             <div className="flex flex-wrap gap-2 sm:col-span-2">
               <Button variant="primary" loading={busy === 'save'} onClick={() => save()}>Save</Button>

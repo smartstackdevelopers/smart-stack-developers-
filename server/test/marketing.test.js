@@ -78,6 +78,22 @@ test('mail settings keep the password secret', async () => {
   assert.equal(outbox.at(-1).to, 'boss@example.test');
 });
 
+test('mail settings: Resend-style sign-in and passwords kept as typed', async () => {
+  const base = { host: 'smtp.resend.com', port: 465, dailyLimit: 2, gapSeconds: 5, footer: 'Smart Stack Developers Ltd, London' };
+  const noFrom = await call('boss', 'PUT', '/admin/marketing/mail-settings', { ...base, user: 'resend' });
+  assert.equal(noFrom.status, 422);
+  assert.ok(noFrom.json.fields?.fromEmail);
+  const spaced = `re ${randomBytes(4).toString('hex')} x`; // made up; spaces must survive for non-Gmail servers
+  const ok = await call('boss', 'PUT', '/admin/marketing/mail-settings', { ...base, user: 'resend', fromEmail: 'info@example.test', password: spaced });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.user, 'resend');
+  const { getMailSettings } = await import('../src/mailer.js');
+  assert.equal((await getMailSettings()).password, spaced);
+  // back to the Gmail-style settings the campaign test below uses
+  const back = await call('boss', 'PUT', '/admin/marketing/mail-settings', { host: 'smtp.gmail.com', port: 465, user: 'sender@example.test', fromName: 'Smart Stack', dailyLimit: 2, gapSeconds: 5, footer: 'Smart Stack Developers Ltd, London', password: 'abcd efgh ijkl mnop' });
+  assert.equal(back.status, 200);
+});
+
 test('contacts: import, rules, roles', async () => {
   assert.equal((await call('hr', 'GET', '/admin/marketing/contacts')).status, 403);
   const imp = await call('sales', 'POST', '/admin/marketing/contacts/import', {
