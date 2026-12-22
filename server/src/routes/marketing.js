@@ -15,7 +15,9 @@ const token = () => randomBytes(16).toString('hex');
 function mailError(e, m = {}) {
   const login = e.code === 'EAUTH' || e.responseCode === 535;
   const gmail = /gmail\.com$/i.test(m.host || '');
-  if (!login) return new HttpError(422, `Could not reach the mail server: ${String(e.response || e.message).slice(0, 200)}`);
+  const said = String(e.response || e.message).slice(0, 200);
+  if (!login && /domain is not verified/i.test(said)) return new HttpError(422, 'Resend accepted the key, but the domain is not verified yet. Open resend.com/domains, check the DNS records, press Verify, and try again when it shows Verified.');
+  if (!login) return new HttpError(422, ['ECONNECTION', 'ETIMEDOUT', 'ESOCKET', 'EDNS'].includes(e.code) ? `Could not reach the mail server: ${said}` : `The mail server said no: ${said}`);
   if (/resend\.com$/i.test(m.host || '')) {
     return new HttpError(422, 'Resend refused the API key. Sign-in must be "resend", and the password box needs a Resend API key (starts with re_) with Sending access. Create a new key at resend.com/api-keys and paste it again.');
   }
