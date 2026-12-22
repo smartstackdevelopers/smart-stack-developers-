@@ -12,11 +12,13 @@ export const marketingRoutes = Router();
 const id = (req) => Number(req.params.id) || 0;
 const token = () => randomBytes(16).toString('hex');
 // a plain explanation of why the mail server said no
-function mailError(e) {
+function mailError(e, m = {}) {
   const login = e.code === 'EAUTH' || e.responseCode === 535;
-  return new HttpError(422, login
+  const gmail = /gmail\.com$/i.test(m.host || '');
+  if (!login) return new HttpError(422, `Could not reach the mail server: ${String(e.response || e.message).slice(0, 200)}`);
+  return new HttpError(422, gmail
     ? 'Gmail refused the sign-in (wrong password). Use an App Password: turn on 2-Step Verification, then Google Account → Security → App passwords. Your normal Gmail password does not work here.'
-    : `Could not reach the mail server: ${String(e.response || e.message).slice(0, 200)}`);
+    : `The mail server (${m.host}) refused the sign-in for ${m.user}: the email or password is wrong. Check that you can sign in to that mailbox's webmail with the same password.`);
 }
 const tagList = (v) => [...new Set((Array.isArray(v) ? v : String(v || '').split(/[,;|]/)).map((t) => String(t).trim().toLowerCase().slice(0, 40)).filter(Boolean))].slice(0, 10);
 
@@ -50,7 +52,7 @@ mailSet.post('/test', async (req, res) => {
   try {
     await verifyMail(m);
     await sendMail({ to: req.user.email, subject: 'Test email from the Smart Stack admin', text: `This is a test from the admin's Email sending settings.\n\nIf you can read this, campaigns can be sent from ${m.fromEmail || m.user}.\n` }, m);
-  } catch (e) { throw mailError(e); }
+  } catch (e) { throw mailError(e, m); }
   await audit(req, 'create', 'settings', 'mail', `Sent a test email to ${req.user.email}`);
   res.json({ ok: true, to: req.user.email });
 });
@@ -236,7 +238,7 @@ mk.post('/campaigns/test', async (req, res) => {
   if (!m.ready) throw bad('Set up Email sending in Settings first');
   const sample = (await firstOfAudience(audienceIn(req.body))) || { name: req.user.name, company: 'Your Company', email: req.user.email };
   const e = buildEmail({ subject: `[TEST] ${req.body?.subject || ''}`, body: String(req.body?.body || '') }, { ...sample, unsub_token: 'test' }, m);
-  try { await sendMail({ ...e, to: req.user.email }, m); } catch (x) { throw mailError(x); }
+  try { await sendMail({ ...e, to: req.user.email }, m); } catch (x) { throw mailError(x, m); }
   res.json({ ok: true, to: req.user.email });
 });
 mk.post('/campaigns/:id/start', async (req, res) => {
@@ -246,7 +248,7 @@ mk.post('/campaigns/:id/start', async (req, res) => {
   const m = await getMailSettings();
   if (!m.ready) throw bad('Set up Email sending in Settings first');
   // sign in first, so a wrong password shows here and not as a paused campaign
-  try { await verifyMail(m); } catch (e) { throw mailError(e); }
+  try { await verifyMail(m); } catch (e) { throw mailError(e, m); }
   // emails that failed only because of the old sign-in problem get another go
   const retry = await db.query("UPDATE campaign_sends SET status = 'queued', error = NULL WHERE campaign_id = $1 AND status = 'failed' AND (error LIKE '535%' OR error ILIKE '%invalid login%' OR error ILIKE '%ECONN%' OR error ILIKE '%ETIMEDOUT%') RETURNING id", [c.id]);
   const added = await queueCampaign(c);
