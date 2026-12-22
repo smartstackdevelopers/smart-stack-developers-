@@ -60,7 +60,8 @@ export async function tick({ force = false } = {}) {
         const permanent = Number(e.responseCode) >= 550 && Number(e.responseCode) < 560;
         // a login or connection problem is not this person's fault: keep them in the queue
         // and pause the campaign, so nothing is lost and it can be resumed once fixed
-        const ours = e.code === 'EAUTH' || e.responseCode === 535 || e.code === 'ECONNECTION' || e.code === 'ETIMEDOUT' || e.code === 'ESOCKET';
+        const ours = e.code === 'EAUTH' || e.responseCode === 535 || e.code === 'ECONNECTION' || e.code === 'ETIMEDOUT' || e.code === 'ESOCKET'
+          || /domain is not verified|sender address rejected|not allowed to send/i.test(String(e.response || e.message));
         await db.query('UPDATE campaign_sends SET status = $3, error = $2 WHERE id = $1', [next.id, String(e.response || e.message).slice(0, 300), ours ? 'queued' : 'failed']);
         if (permanent && !ours) await db.query("UPDATE contacts SET status = 'bounced', updated_at = now() WHERE id = $1", [next.contact_id]);
         if (ours) {

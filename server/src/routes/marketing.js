@@ -212,7 +212,7 @@ const audienceIn = (b) => ({ tags: tagList(b?.audience?.tags) });
 async function campaignOut(c) {
   const m = await getMailSettings();
   const last = c.status === 'paused' ? await db.one("SELECT error FROM campaign_sends WHERE campaign_id = $1 AND status IN ('queued', 'failed') AND error IS NOT NULL ORDER BY id DESC LIMIT 1", [c.id]) : null;
-  const pauseReason = last ? (/^535|invalid login/i.test(last.error) ? 'login' : 'connection') : null;
+  const pauseReason = last ? (/^535|invalid login/i.test(last.error) ? 'login' : /domain is not verified/i.test(last.error) ? 'domain' : 'connection') : null;
   return { ...c, pauseReason, audienceSize: await audienceCount(c.audience), mailReady: m.ready, dailyLimit: m.dailyLimit, gapSeconds: m.gapSeconds, sentToday: await sentToday() };
 }
 const load = async (req) => {

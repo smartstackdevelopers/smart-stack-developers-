@@ -128,6 +128,7 @@ export default function CampaignEdit() {
             <p className="text-[13px] text-[#66758a]">{c.queued} waiting · {c.skipped} skipped · {c.unsubscribed} unsubscribed · sent today {c.sentToday}/{c.dailyLimit}</p>
           </div>
           {c.pauseReason === 'login' && <p className="mt-3 text-[13px] text-[#b0352a]">Paused because Gmail refused the sign-in (wrong password). In Settings → Email sending, paste a Google <b>App Password</b> (not your normal Gmail password) and press "Save and send me a test". When that works, come back and press Resume. No one has been skipped.</p>}
+          {c.pauseReason === 'domain' && <p className="mt-3 text-[13px] text-[#b0352a]">Paused because the sending domain is not verified at Resend yet. Verify it at resend.com/domains, then press Resume. No one has been skipped.</p>}
           {c.pauseReason === 'connection' && <p className="mt-3 text-[13px] text-[#b0352a]">Paused because the mail server could not be reached. Press Resume to try again. No one has been skipped.</p>}
         </Card>
       )}
