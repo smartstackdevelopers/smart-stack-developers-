@@ -87,6 +87,11 @@ test('mail settings: Resend-style sign-in and passwords kept as typed', async ()
   const ok = await call('boss', 'PUT', '/admin/marketing/mail-settings', { ...base, user: 'resend', fromEmail: 'info@example.test', password: spaced });
   assert.equal(ok.status, 200);
   assert.equal(ok.json.user, 'resend');
+  // an email typed as the sign-in for Resend becomes the From address
+  const fixed = await call('boss', 'PUT', '/admin/marketing/mail-settings', { ...base, user: 'Info@Example.test' });
+  assert.equal(fixed.status, 200);
+  assert.equal(fixed.json.user, 'resend');
+  assert.equal(fixed.json.fromEmail, 'info@example.test');
   const { getMailSettings } = await import('../src/mailer.js');
   assert.equal((await getMailSettings()).password, spaced);
   // back to the Gmail-style settings the campaign test below uses

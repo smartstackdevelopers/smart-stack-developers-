@@ -48,7 +48,7 @@ function MailSettings() {
     catch (e) { setErr(e.fields); toast(e.message, 'error'); return false; } finally { setBusy(''); }
   }
   async function test() {
-    if (pw && !(await save())) return;
+    if (!(await save())) return;
     setBusy('test');
     try { const r = await post('/marketing/mail-settings/test'); toast(`Test email sent to ${r.to}`); } catch (e) { toast(e.message, 'error'); } finally { setBusy(''); }
   }

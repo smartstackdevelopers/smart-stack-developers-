@@ -16,6 +16,9 @@ function mailError(e, m = {}) {
   const login = e.code === 'EAUTH' || e.responseCode === 535;
   const gmail = /gmail\.com$/i.test(m.host || '');
   if (!login) return new HttpError(422, `Could not reach the mail server: ${String(e.response || e.message).slice(0, 200)}`);
+  if (/resend\.com$/i.test(m.host || '')) {
+    return new HttpError(422, 'Resend refused the API key. Sign-in must be "resend", and the password box needs a Resend API key (starts with re_) with Sending access. Create a new key at resend.com/api-keys and paste it again.');
+  }
   return new HttpError(422, gmail
     ? 'Gmail refused the sign-in (wrong password). Use an App Password: turn on 2-Step Verification, then Google Account → Security → App passwords. Your normal Gmail password does not work here.'
     : `The mail server (${m.host}) refused the sign-in for ${m.user}: the email or password is wrong. Check that you can sign in to that mailbox's webmail with the same password.`);
@@ -36,6 +39,11 @@ mailSet.put('/', async (req, res) => {
   const d = clean(req.body, MAIL_FIELDS);
   // the sign-in is usually an email; some services use a plain name (Resend: "resend")
   d.user = d.user.trim();
+  // Resend's SMTP sign-in is always "resend"; an email typed there is the From address
+  if (/(^|\.)resend\.com$/i.test(d.host.trim()) && d.user.toLowerCase() !== 'resend') {
+    if (!d.fromEmail && EMAIL_RE.test(d.user)) d.fromEmail = d.user.toLowerCase();
+    d.user = 'resend';
+  }
   if (EMAIL_RE.test(d.user)) d.user = d.user.toLowerCase();
   else if (/[\s<>"]/.test(d.user)) throw bad('Check the sign-in', { user: 'Use the email address, or the sign-in name your mail service gives' });
   else if (!d.fromEmail) throw bad('Add the From address', { fromEmail: 'Needed when the sign-in is not an email, e.g. info@your-domain for Resend' });
