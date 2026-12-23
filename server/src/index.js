@@ -6,6 +6,7 @@ import { createApp } from './app.js';
 import { db } from './db.js';
 import { startCampaignWorker } from './campaigns.js';
 import { startReminderWorker } from './whatsapp.js';
+import { startAutomation } from './automation.js';
 
 await migrate();
 await seed();
@@ -14,6 +15,8 @@ const server = createApp().listen(config.port, config.host, () => console.log(`a
 startCampaignWorker();
 // an email reminder about an hour before each booked call
 startReminderWorker();
+// the team's morning digest and the uptime checks (Settings → Automatic emails)
+startAutomation();
 
 const stop = () => server.close(() => db.close().finally(() => process.exit(0)));
 process.on('SIGTERM', stop);

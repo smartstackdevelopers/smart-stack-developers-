@@ -43,6 +43,10 @@ const LandingEdit = growth('LandingEdit');
 const EventsList = growth('EventsList');
 const EventEdit = growth('EventEdit');
 const Estimates = growth('Estimates');
+const suite = (name) => lazy(() => import('./pages/GrowthSuite').then((m) => ({ default: m[name] })));
+const SocialPlanner = suite('SocialPlanner');
+const CampaignLinks = suite('CampaignLinks');
+const Reports = suite('Reports');
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
@@ -51,8 +55,8 @@ const NAV = [
   ['Overview', [['dashboard', '/admin', 'chart', 'Dashboard']]],
   ['Sales', [['enquiries', '/admin/enquiries', 'msg', 'Enquiries'], ['enquiries', '/admin/pipeline', 'target', 'Pipeline'], ['enquiries', '/admin/bookings', 'clock', 'Bookings'], ['enquiries', '/admin/estimates', 'coin', 'Calculator estimates'],
     ['clients', '/admin/clients', 'award', 'Clients'], ['clients', '/admin/quotes', 'file', 'Quotations'], ['billing', '/admin/invoices', 'coin', 'Invoices']]],
-  ['Marketing', [['marketing', '/admin/campaigns', 'mail', 'Email campaigns'], ['marketing', '/admin/contacts', 'users', 'Contacts'], ['marketing', '/admin/templates', 'file', 'Templates'], ['marketing', '/admin/whatsapp', 'msg', 'WhatsApp'], ['marketing', '/admin/events', 'users', 'Events'],
-    ['reviews', '/admin/reviews', 'star', 'Client reviews'], ['analytics', '/admin/analytics', 'chart', 'Website analytics'], ['seo', '/admin/seo', 'globe', 'SEO checker']]],
+  ['Marketing', [['marketing', '/admin/campaigns', 'mail', 'Email campaigns'], ['marketing', '/admin/contacts', 'users', 'Contacts'], ['marketing', '/admin/templates', 'file', 'Templates'], ['marketing', '/admin/whatsapp', 'msg', 'WhatsApp'], ['marketing', '/admin/social', 'li', 'Social posts'], ['marketing', '/admin/campaign-links', 'target', 'Campaign links'], ['marketing', '/admin/events', 'users', 'Events'],
+    ['reviews', '/admin/reviews', 'star', 'Client reviews'], ['analytics', '/admin/analytics', 'chart', 'Website analytics'], ['analytics', '/admin/reports', 'layers', 'Growth reports'], ['seo', '/admin/seo', 'globe', 'SEO checker']]],
   ['Hiring', [['jobs', '/admin/jobs', 'users', 'Job posts'], ['applications', '/admin/applications', 'file', 'Applications'], ['applications', '/admin/interviews', 'clock', 'Interviews']]],
   ['Content', [['posts', '/admin/posts', 'layers', 'Blog / Insights'], ['projects', '/admin/projects', 'star', 'Projects'], ['posts', '/admin/landing', 'pin', 'City pages'], ['media', '/admin/media', 'image', 'Media library']]],
   ['Administration', [['users', '/admin/users', 'user', 'Team & roles'], ['audit', '/admin/audit', 'clock', 'Activity log'], ['settings', '/admin/settings', 'shield', 'Settings']]],
@@ -212,7 +216,10 @@ export default function AdminApp() {
               <Route path="bookings" element={<Guard section="enquiries"><Bookings /></Guard>} />
               <Route path="estimates" element={<Guard section="enquiries"><Estimates /></Guard>} />
               <Route path="whatsapp" element={<Guard section="marketing"><WhatsApp /></Guard>} />
-              <Route path="events" element={<Guard section="marketing"><EventsList /></Guard>} />
+              <Route path="social" element={<Guard section="marketing"><SocialPlanner /></Guard>} />
+            <Route path="campaign-links" element={<Guard section="marketing"><CampaignLinks /></Guard>} />
+            <Route path="reports" element={<Guard section="analytics"><Reports /></Guard>} />
+            <Route path="events" element={<Guard section="marketing"><EventsList /></Guard>} />
               <Route path="events/:id" element={<Guard section="marketing"><EventEdit /></Guard>} />
               <Route path="landing" element={<Guard section="posts"><LandingPages /></Guard>} />
               <Route path="landing/:id" element={<Guard section="posts"><LandingEdit /></Guard>} />

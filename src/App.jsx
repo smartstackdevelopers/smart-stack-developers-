@@ -4,6 +4,7 @@ import Header from './components/Header';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import SiteExtras from './components/SiteExtras';
+import Consent from './components/Consent';
 import { captureVisit } from './data/visit';
 
 // inner pages load on demand, so the home page downloads only its own code
@@ -109,6 +110,7 @@ function Site() {
       </main>
       <Footer />
       <SiteExtras />
+      <Consent />
     </>
   );
 }

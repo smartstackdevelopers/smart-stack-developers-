@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon';
 import Logo from './Logo';
 import NewsletterSignup from './NewsletterSignup';
+import { CookieSettingsLink } from './Consent';
 import TechLogo, { brandColor, FOOTER_STACK } from './TechLogo';
 import { CO, SERVICES } from '../data/content';
 
@@ -85,7 +86,7 @@ export default function Footer() {
             <a href={CO.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 rounded-full border-[1.33px] border-white/80 px-4 py-2 text-[14px] font-semibold transition-colors hover:bg-white hover:text-foot"><Icon name="msg" className="h-4 w-4" />Join our WhatsApp community</a>
           </div>
           <div className="mt-5 flex flex-wrap justify-between gap-3 border-t-[0.67px] border-[#586572] pt-2.5 text-[15.4px]">
-            <nav className="flex gap-3 text-[14px]"><Link to="/privacy" className="underline-offset-2 hover:underline">Privacy Policy</Link><span className="text-white/50">|</span><Link to="/security" className="underline-offset-2 hover:underline">Security Policy</Link><span className="text-white/50">|</span><Link to="/cookies" className="underline-offset-2 hover:underline">Cookie Policy</Link></nav>
+            <nav className="flex gap-3 text-[14px]"><Link to="/privacy" className="underline-offset-2 hover:underline">Privacy Policy</Link><span className="text-white/50">|</span><Link to="/security" className="underline-offset-2 hover:underline">Security Policy</Link><span className="text-white/50">|</span><Link to="/cookies" className="underline-offset-2 hover:underline">Cookie Policy</Link><CookieSettingsLink className="underline-offset-2 hover:underline" /></nav>
             <span>© {new Date().getFullYear()} {CO.legal} · {CO.number} · England &amp; Wales</span>
           </div>
         </div>

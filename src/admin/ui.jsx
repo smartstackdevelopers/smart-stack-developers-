@@ -5,7 +5,10 @@ import Icon from '../components/Icon';
 import { get } from './api';
 
 /* ---------- formatting ---------- */
-export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+// a plain calendar day ('2026-12-31') is shown as that day wherever the browser is
+export const fmtDate = (d) => (!d ? '' : /^\d{4}-\d{2}-\d{2}$/.test(d)
+  ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  : new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
 export const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 export function timeAgo(d) {
   if (!d) return '';

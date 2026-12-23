@@ -26,6 +26,8 @@
     { "source": "/b/:path*", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/b/:path*", "env": ["SS_PROXY_KEY"] },
     { "source": "/estimate/:path*", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/estimate/:path*", "env": ["SS_PROXY_KEY"] },
     { "source": "/e/:path*", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/e/:path*", "env": ["SS_PROXY_KEY"] },
+    { "source": "/:file(google[a-z0-9]+\\.html)", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/verify/google/:file", "env": ["SS_PROXY_KEY"] },
+    { "source": "/BingSiteAuth.xml", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/verify/bing", "env": ["SS_PROXY_KEY"] },
     { "source": "/admin", "destination": "/_app" },
     { "source": "/admin/:path*", "destination": "/_app" },
     { "source": "/insights/:slug", "destination": "/_app" },

@@ -49,7 +49,7 @@ export default function Clients() {
   return (
     <>
       <PageHeader title="Clients" sub="Companies you quote, invoice and deliver for. Turn an enquiry into a client from the enquiry itself."
-        actions={<Button variant="primary" icon="plus" onClick={() => setAdding(true)}>Add client</Button>} />
+        actions={<><Button icon="file" onClick={() => download('/clients/export.csv', 'clients.csv').catch((e) => toast(e.message, 'error'))}>Export CSV</Button><Button variant="primary" icon="plus" onClick={() => setAdding(true)}>Add client</Button></>} />
       <div className="mb-4 max-w-sm"><SearchBox value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search name, company, email" /></div>
       <Card pad={false}>
         {error ? <LoadError error={error} retry={reload} /> : <Table columns={columns} rows={data?.rows} loading={loading} onRow={(c) => nav(`/admin/clients/${c.id}`)}

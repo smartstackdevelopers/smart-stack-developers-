@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import Icon from '../../components/Icon';
-import { del, patch, post } from '../api';
+import { del, download, patch, post } from '../api';
 import { guessColumns, parseCsv, toContacts } from '../csv';
 import { ListField } from '../editing';
 import { Avatar, Badge, Button, Card, Drawer, Empty, Input, LoadError, Modal, Pager, PageHeader, SearchBox, Select, Spinner, Table, Tabs, TextArea, fmtDate, fmtDateTime, timeAgo, useConfirm, useLoad, useToast } from '../ui';
@@ -203,6 +203,7 @@ export default function Contacts() {
         actions={<>
           <Button onClick={fromEnquiries} icon="msg">Add from enquiries</Button>
           <Button onClick={() => setImporting(true)} icon="upload">Import CSV</Button>
+          <Button onClick={() => download('/marketing/contacts/export.csv', 'contacts.csv').catch((e) => toast(e.message, 'error'))} icon="file">Export CSV</Button>
           <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>Add contact</Button>
         </>} />
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

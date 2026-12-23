@@ -26,6 +26,15 @@ const DEFAULTS = {
   calculator: { ...CALC_DEFAULTS },
   // a short notice at the bottom of the website, and the WhatsApp chat button
   site: { announce: '', announceLink: '', announceUntil: null, whatsappOn: false, whatsappNumber: '', whatsappText: 'Hello, I would like to ask about a project.' },
+  // Google Analytics 4 (only after a visitor accepts) and the site-ownership checks of Google and Bing
+  tracking: { ga4Id: '', googleFile: '', bingCode: '' },
+  // emails the system sends by itself
+  automation: {
+    ackOn: true,
+    ackText: 'Thank you for getting in touch with Smart Stack Developers. We have your message, and a senior engineer will reply within one business day.\n\nIf it is urgent, call us on +44 7729 871236.',
+    digestOn: true, digestTo: '', digestHour: 8,
+    uptimeOn: true, uptimeTo: '',
+  },
 };
 
 export async function getSettings() {
@@ -65,6 +74,12 @@ const FIELDS = {
     announce: { type: 'text', max: 160 }, announceLink: { type: 'text', max: 300 }, announceUntil: { type: 'date' },
     whatsappOn: { type: 'bool' }, whatsappNumber: { type: 'text', max: 30 }, whatsappText: { type: 'text', max: 300 },
   },
+  tracking: { ga4Id: { type: 'text', max: 20 }, googleFile: { type: 'text', max: 80 }, bingCode: { type: 'text', max: 64 } },
+  automation: {
+    ackOn: { type: 'bool' }, ackText: { type: 'long', max: 2000 },
+    digestOn: { type: 'bool' }, digestTo: { type: 'email' }, digestHour: { type: 'int', min: 5, max: 12, default: 8 },
+    uptimeOn: { type: 'bool' }, uptimeTo: { type: 'email' },
+  },
 };
 // extra checks a group needs beyond the field types
 const CHECKS = {
@@ -75,6 +90,17 @@ const CHECKS = {
     v.closed = [...new Set(v.closed)].sort();
     return null;
   },
+  tracking: (v) => {
+    v.ga4Id = v.ga4Id.trim().toUpperCase();
+    if (v.ga4Id && !/^G-[A-Z0-9]{4,16}$/.test(v.ga4Id)) return { ga4Id: 'The Measurement ID from GA4, like G-AB12CD34EF' };
+    // Google gives a file name like google1a2b3c4d5e6f7a8b.html; keep just that name
+    v.googleFile = v.googleFile.trim().split('/').pop();
+    if (v.googleFile && !/^google[a-z0-9]{6,40}\.html$/.test(v.googleFile)) return { googleFile: 'The file name Google shows, like google1a2b3c4d5e6f.html' };
+    v.bingCode = v.bingCode.trim();
+    if (v.bingCode && !/^[A-F0-9]{16,64}$/i.test(v.bingCode)) return { bingCode: 'The code inside BingSiteAuth.xml (letters and numbers)' };
+    return null;
+  },
+  automation: (v) => (v.ackOn && v.ackText.trim().length < 10 ? { ackText: 'Write a short thank-you message' } : null),
   calculator: (v) => (v.sizeL < v.sizeM ? { sizeL: 'Large should cost at least as much as medium' } : null),
   site: (v) => {
     if (v.announceLink && !/^\/[a-z0-9\-/#?=&]*$/i.test(v.announceLink) && !/^https:\/\/[^\s<>"]+$/i.test(v.announceLink)) return { announceLink: 'A page of this site like /book, or a full https:// link' };
@@ -91,6 +117,8 @@ export function publicSite(s) {
   return {
     announce: on ? s.site.announce : '', announceLink: on ? s.site.announceLink : '',
     whatsapp: s.site.whatsappOn && wa.length >= 8 ? `https://wa.me/${wa}${s.site.whatsappText ? `?text=${encodeURIComponent(s.site.whatsappText)}` : ''}` : '',
+    // GA4 loads only after the visitor accepts analytics cookies
+    ga4: s.tracking.ga4Id || '',
   };
 }
 

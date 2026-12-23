@@ -13,6 +13,8 @@ import { linkSig, sendMail } from '../mailer.js';
 import { enrollWelcome } from '../campaigns.js';
 import { leadSource } from '../leads.js';
 import { waOptIn } from '../whatsapp.js';
+import { sendAck } from '../automation.js';
+import { suitePublic } from './suite.js';
 
 export const publicRoutes = Router();
 
@@ -62,6 +64,9 @@ publicRoutes.get('/settings', async (_req, res) => {
   res.json({ company: s.company, careers: { open: s.careers.open, intro: s.careers.intro }, site: publicSite(s) });
 });
 
+// /verify/google/:file and /verify/bing (Search Console and Bing Webmaster Tools ownership checks)
+publicRoutes.use(suitePublic);
+
 // Privacy, Cookie and Security policy texts edited in the admin (empty = the site's default)
 publicRoutes.get('/legal', async (_req, res) => {
   const s = await getSettings();
@@ -98,6 +103,8 @@ publicRoutes.post('/enquiries', async (req, res) => {
   );
   // a separate box on the form: agreeing to WhatsApp updates (never implied by sending an enquiry)
   if (d.whatsapp) await waOptIn({ phone: d.phone, name: d.name, email: d.email, consent: 'Ticked "send me updates on WhatsApp" on the website contact form' }).catch(() => null);
+  // a thank-you to the sender (Settings → Automatic emails); never holds up the answer
+  sendAck({ name: d.name, email: d.email }).catch(() => null);
   res.status(201).json({ ok: true, id: r.id });
 });
 

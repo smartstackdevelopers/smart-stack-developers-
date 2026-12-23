@@ -3,7 +3,7 @@ import Prose from '../components/Prose';
 import { Crumbs } from '../components/Rich';
 import { Badge } from '../components/ui';
 import { LEGAL_DEFAULTS, LEGAL_PAGES, LEGAL_UPDATED } from '../data/legal';
-import { useLegal } from '../data/live';
+import { useLegal, useSettings } from '../data/live';
 import { CO } from '../data/content';
 
 const longDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -12,7 +12,16 @@ const longDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', {
 export default function LegalPage({ kind }) {
   const legal = useLegal();
   const page = LEGAL_PAGES[kind];
-  const text = (legal[kind] || '').trim() || LEGAL_DEFAULTS[kind];
+  const ga4 = useSettings()?.site?.ga4;
+  let text = (legal[kind] || '').trim() || LEGAL_DEFAULTS[kind];
+  // while Google Analytics is switched on, the Cookie Policy says so
+  if (kind === 'cookies' && ga4) {
+    text = `${text.replace('This website does not use advertising, tracking or analytics cookies, so we do not ask you to accept any.',
+      'This website uses no advertising cookies. Google Analytics cookies are set only if you accept them, and you can change your mind at any time.')}\n\n${LEGAL_DEFAULTS.ga4}`;
+  }
+  if (kind === 'privacy' && ga4) {
+    text += '\n\n## Google Analytics\nIf you accept analytics cookies, Google Analytics 4 records how you use this website (pages, device, rough location from your IP address, which Google does not store). We use it only in summary form, under our legitimate interest in improving the site and with your consent for the cookies. Google Ireland Limited processes this data for us. Details and how to change your choice are in the [Cookie Policy](/cookies).';
+  }
   const updated = (legal[kind] || '').trim() && legal.updated ? legal.updated : LEGAL_UPDATED;
   const others = Object.entries(LEGAL_PAGES).filter(([k]) => k !== kind);
   return (

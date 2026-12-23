@@ -84,6 +84,16 @@ You can block or delete cookies in your browser settings at any time. Blocking t
 ## Questions
 Email [info@smartstackdevelopers.com](mailto:info@smartstackdevelopers.com).`,
 
+  // added to the Cookie Policy while Google Analytics is switched on in the admin
+  ga4: `## Google Analytics (only if you accept)
+If you press Accept on the cookie question, we load Google Analytics 4 to see how visitors find and use this website. It sets these cookies:
+- _ga: tells visits from different browsers apart. Kept for 2 years.
+- _ga_<ID>: keeps the state of your current visit. Kept for 2 years.
+
+Google Analytics is run by Google Ireland Limited, which processes the data for us. Data may be transferred to the United States under Google's standard contractual clauses. Read [how Google uses data from sites that use its services](https://policies.google.com/technologies/partner-sites).
+
+If you press Reject, or your browser sends Do Not Track or Global Privacy Control, Google Analytics is never loaded. You can change your choice at any time with "Cookie settings" at the bottom of every page.`,
+
   security: `## How we protect this website and your data
 - Every page and form uses an encrypted connection (HTTPS), and browsers are told to always use it.
 - Staff sign in to the admin with their own account. Passwords are stored only as strong one-way hashes, accounts lock after repeated wrong passwords, and 2-step verification with an authenticator app is available to every account.

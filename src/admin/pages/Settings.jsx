@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { post, put } from '../api';
+import { get, post, put } from '../api';
 import { LEGAL_DEFAULTS, LEGAL_PAGES } from '../../data/legal';
 import { Button, Card, Input, LoadError, PageHeader, Select, Spinner, Tabs, TextArea, Toggle, useLoad, useToast } from '../ui';
 
@@ -23,6 +23,27 @@ function Group({ title, sub, keyName, initial, children, className = '' }) {
       {sub && <p className="mb-4 text-[13px] text-[#66758a]">{sub}</p>}
       {children(f, set, err)}
     </Card>
+  );
+}
+
+// see today's digest, or send it now (to check it arrives)
+function DigestTools() {
+  const toast = useToast();
+  const [text, setText] = useState(null);
+  const [busy, setBusy] = useState('');
+  const preview = async () => {
+    setBusy('preview');
+    try { const r = await get('/digest/preview'); setText(r.text || 'Nothing to report today, so no digest would be sent.'); } catch (e) { toast(e.message, 'error'); } finally { setBusy(''); }
+  };
+  const send = async () => {
+    setBusy('send');
+    try { const r = await post('/digest/send'); toast(r.sent ? 'Digest sent' : r.empty ? 'Nothing to report today, so nothing was sent' : 'Not sent: check Email settings', r.sent || r.empty ? undefined : 'error'); } catch (e) { toast(e.message, 'error'); } finally { setBusy(''); }
+  };
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2"><Button size="sm" loading={busy === 'preview'} onClick={preview}>See today's digest</Button><Button size="sm" loading={busy === 'send'} onClick={send}>Send it now</Button></div>
+      {text && <pre className="mt-3 max-h-64 overflow-auto rounded-lg bg-[#f6f8fb] p-3 font-sans text-[12px] whitespace-pre-wrap text-[#3b4a5e]">{text}</pre>}
+    </div>
   );
 }
 
@@ -252,6 +273,35 @@ export default function Settings() {
                 <Input label="WhatsApp number" value={f.whatsappNumber} onChange={set('whatsappNumber')} error={e.whatsappNumber} placeholder="+44 7729 871236" hint="With country code. The number must have WhatsApp." />
                 <Input label="First message (filled in for them)" value={f.whatsappText} onChange={set('whatsappText')} error={e.whatsappText} max={300} />
               </>}
+            </div>
+          )}
+        </Group>
+        <Group title="Google Analytics and Search Console" keyName="tracking" initial={data.tracking} sub="All free Google and Microsoft tools. Changes apply to the live site straight away, with no rebuild.">
+          {(f, set, e) => (
+            <div className="grid gap-4">
+              <Input label="GA4 Measurement ID" value={f.ga4Id} onChange={set('ga4Id')} error={e.ga4Id} placeholder="G-XXXXXXXXXX"
+                hint="analytics.google.com → Admin → Data streams → your web stream. Empty = off. With an ID, visitors are asked first and GA4 loads only for those who accept; Do Not Track is respected. The Cookie policy lists it automatically." />
+              <Input label="Google Search Console file name" value={f.googleFile} onChange={set('googleFile')} error={e.googleFile} placeholder="google1a2b3c4d5e6f7a8b.html"
+                hint={<>search.google.com/search-console → Add property → URL prefix (this site's address) → HTML file. Paste only the file name, save, then press Verify there. Then submit <b>sitemap.xml</b>.</>} />
+              <Input label="Bing Webmaster Tools code" value={f.bingCode} onChange={set('bingCode')} error={e.bingCode} placeholder="The code inside BingSiteAuth.xml"
+                hint="bing.com/webmasters → Add site → XML file. Open the file it gives you and paste the code between <user> and </user>. Or import from Search Console instead." />
+              <p className="text-[12px] text-[#7a8798]">Google Trends needs no setup: use trends.google.com to compare search terms (for example "web developer London" against "app developer London") before writing a post.</p>
+            </div>
+          )}
+        </Group>
+        <Group title="Automatic emails" keyName="automation" initial={data.automation} sub="Emails the system sends by itself. They go out once the email account in Email settings works.">
+          {(f, set, e) => (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2"><Toggle label="Thank-you to people who send the contact form" hint="Starts with 'Hello <first name>', then your text. Sent straight away." checked={f.ackOn} onChange={set('ackOn')} /></div>
+              {f.ackOn && <TextArea className="sm:col-span-2" label="Thank-you text" rows={4} value={f.ackText} onChange={set('ackText')} error={e.ackText} max={2000} />}
+              <div className="sm:col-span-2 border-t border-[#eef1f5] pt-4"><Toggle label="Morning digest for the team" hint="Monday to Friday: follow-ups due, new enquiries nobody answered for a day, today's calls, overdue invoices, new WhatsApp opt-ins. Not sent when there is nothing to do." checked={f.digestOn} onChange={set('digestOn')} /></div>
+              {f.digestOn && <>
+                <Input label="Send the digest to" type="email" value={f.digestTo} onChange={set('digestTo')} error={e.digestTo} hint="Empty = the bookings email, or the company email" />
+                <Select label="At about (UK time)" value={f.digestHour} onChange={(x) => set('digestHour')(Number(x.target.value))} options={HOURS.filter(([h]) => h >= 5 && h <= 12)} />
+                <div className="sm:col-span-2"><DigestTools /></div>
+              </>}
+              <div className="sm:col-span-2 border-t border-[#eef1f5] pt-4"><Toggle label="Uptime checks" hint="The website and the API are checked every 5 minutes. An email after two failed checks in a row, and when it is back. See Growth reports → Uptime." checked={f.uptimeOn} onChange={set('uptimeOn')} /></div>
+              {f.uptimeOn && <Input label="Send down alerts to" type="email" value={f.uptimeTo} onChange={set('uptimeTo')} error={e.uptimeTo} hint="Empty = the bookings email, or the company email" />}
             </div>
           )}
         </Group>

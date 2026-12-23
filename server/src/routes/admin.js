@@ -18,6 +18,7 @@ import { hiringRoutes, reviewRoutes } from './hiring.js';
 import { insightsAdmin } from './insights.js';
 import { growthAdmin } from './growth.js';
 import { whatsappRoutes } from './whatsapp.js';
+import { suiteAdmin } from './suite.js';
 
 export const adminRoutes = Router();
 adminRoutes.use(requireAuth);
@@ -363,6 +364,7 @@ adminRoutes.get('/audit', requireAccess('audit'), async (req, res) => {
 });
 
 adminRoutes.use('/settings', settingsRoutes);
+adminRoutes.use(suiteAdmin); // CSV exports, /social, /campaign-links, /reports/growth, /uptime, /digest (before /clients/:id)
 adminRoutes.use(growthAdmin); // /landing, /events, /estimates, /lead-sources, /clients/:id/referrals
 adminRoutes.use(clientRoutes); // /clients, /quotes, /invoices
 adminRoutes.use('/bookings', bookingAdmin);
