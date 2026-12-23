@@ -11,7 +11,7 @@ export function captureVisit() {
   const ref = document.referrer && !document.referrer.startsWith(window.location.origin) ? document.referrer.slice(0, 300) : '';
   first = {
     utm_source: pick('utm_source'), utm_medium: pick('utm_medium'), utm_campaign: pick('utm_campaign'),
-    ref: pick('ref', 24).toLowerCase().replace(/[^a-z0-9-]/g, ''), referrer: ref, landing: window.location.pathname.slice(0, 200),
+    ref: pick('ref', 24).toLowerCase().replace(/[^a-z0-9-]/g, ''), mk: pick('mk', 20).toLowerCase().replace(/[^a-z0-9]/g, ''), referrer: ref, landing: window.location.pathname.slice(0, 200),
   };
 }
 

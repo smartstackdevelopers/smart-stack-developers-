@@ -131,7 +131,7 @@ export default async function handler(req, res) {
   // Save the enquiry in the admin (Enquiries section). If that works, the visitor sees
   // success even when the email below fails, because the team can still see it.
   const visit = body.visit && typeof body.visit === 'object' && !Array.isArray(body.visit)
-    ? Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'ref', 'referrer', 'landing'].map((k) => [k, line(body.visit[k], 300)]))
+    ? Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'ref', 'mk', 'referrer', 'landing'].map((k) => [k, line(body.visit[k], 300)]))
     : {};
   const saved = await saveToAdmin(d, ip, visit);
   const fail = (status, body) => (saved ? send(res, 200, { ok: true }) : send(res, status, body));

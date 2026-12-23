@@ -29,6 +29,9 @@ export const ACCESS = {
   users: MANAGERS,
   audit: MANAGERS,
   settings: MANAGERS,
+  // commission-based marketers: applications, leads, resources, tickets / money (projects, payments, commissions, payouts, fraud log)
+  partners: [...MANAGERS, 'sales'],
+  partner_finance: MANAGERS,
 };
 
 export const can = (role, section) => Boolean(ACCESS[section]?.includes(role));

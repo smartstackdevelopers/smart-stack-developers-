@@ -12,6 +12,7 @@ export function channelOf(v = {}) {
   const host = hostOf(v.referrer);
   const any = `${src} ${host}`;
   if (v.ref) return 'Referral';
+  if (v.mk) return 'Marketer referral';
   if (/^(e-?mail|newsletter)$/.test(med) || /newsletter|mailchimp|email/.test(src)) return 'Email';
   if (/^(cpc|ppc|paid|paid[-_ ]?social|display|ads?)$/.test(med)) return 'Paid ads';
   if (/linkedin|lnkd\.in/.test(any)) return 'LinkedIn';
@@ -30,7 +31,7 @@ export async function leadSource(body) {
   const raw = body && typeof body.visit === 'object' && body.visit ? body.visit : {};
   const v = {
     utm_source: s(raw.utm_source), utm_medium: s(raw.utm_medium), utm_campaign: s(raw.utm_campaign),
-    ref: s(raw.ref, 24).toLowerCase().replace(/[^a-z0-9-]/g, ''), referrer: /^https?:\/\//i.test(String(raw.referrer || '')) ? s(raw.referrer, 300) : '', landing: s(raw.landing, 200),
+    ref: s(raw.ref, 24).toLowerCase().replace(/[^a-z0-9-]/g, ''), mk: s(raw.mk, 20).toLowerCase().replace(/[^a-z0-9]/g, ''), referrer: /^https?:\/\//i.test(String(raw.referrer || '')) ? s(raw.referrer, 300) : '', landing: s(raw.landing, 200),
   };
   let referredBy = null;
   if (v.ref) {

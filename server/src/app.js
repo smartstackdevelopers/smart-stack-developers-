@@ -10,6 +10,7 @@ import { bookingPublic } from './routes/booking.js';
 import { docRoutes } from './routes/docs.js';
 import { insightsPublic } from './routes/insights.js';
 import { growthPublic } from './routes/growth.js';
+import { partnerRoutes } from './routes/partner.js';
 import { HttpError } from './util.js';
 
 export function createApp() {
@@ -24,6 +25,8 @@ export function createApp() {
   api.get('/health', (_req, res) => res.json({ ok: true }));
   api.use('/public', publicRoutes, bookingPublic, insightsPublic, docRoutes, growthPublic);
   api.use('/media', mediaRoutes);
+  // commission-based marketers' own portal (own sign-in, never staff access)
+  api.use('/partner', partnerRoutes);
   api.use('/admin', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, csrfGuard);
   api.use('/admin/auth', authRoutes);
   api.use('/admin', adminRoutes);

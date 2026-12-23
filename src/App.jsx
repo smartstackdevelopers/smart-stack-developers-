@@ -26,7 +26,9 @@ const CostCalculator = lazy(() => import('./pages/CostCalculator'));
 const Events = lazy(() => import('./pages/Events'));
 const EventPage = lazy(() => import('./pages/Events').then((m) => ({ default: m.EventPage })));
 const LocationPage = lazy(() => import('./pages/LocationPage'));
+const Partners = lazy(() => import('./pages/Partners'));
 const AdminApp = lazy(() => import('./admin/AdminApp'));
+const PartnerApp = lazy(() => import('./partner/PartnerApp'));
 
 // warm the other pages once the browser is idle, so later clicks feel instant
 const warm = () => {
@@ -101,6 +103,7 @@ function Site() {
           <Route path="/events" element={<Events />} />
           <Route path="/events/:slug" element={<EventPage />} />
           <Route path="/locations/:slug" element={<LocationPage />} />
+          <Route path="/partners" element={<Partners />} />
           <Route path="/privacy" element={<LegalPage kind="privacy" />} />
           <Route path="/cookies" element={<LegalPage kind="cookies" />} />
           <Route path="/security" element={<LegalPage kind="security" />} />
@@ -120,6 +123,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/admin/*" element={<Suspense fallback={<div className="min-h-svh bg-navy" />}><AdminApp /></Suspense>} />
+      {/* the marketers' own dashboard (commission-based partners), separate from staff admin */}
+      <Route path="/partner/*" element={<Suspense fallback={<div className="min-h-svh bg-navy" />}><PartnerApp /></Suspense>} />
       <Route path="*" element={<Site />} />
     </Routes>
   );

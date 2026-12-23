@@ -28,6 +28,13 @@ const DEFAULTS = {
   site: { announce: '', announceLink: '', announceUntil: null, whatsappOn: false, whatsappNumber: '', whatsappText: 'Hello, I would like to ask about a project.' },
   // Google Analytics 4 (only after a visitor accepts) and the site-ownership checks of Google and Bing
   tracking: { ga4Id: '', googleFile: '', bingCode: '' },
+  // commission-based marketers (Marketers → Settings)
+  partners: {
+    open: true, defaultType: 'percent', defaultRate: 10, minPayout: 50, protectDays: 180, notifyEmail: '',
+    emailMarketers: true, staffReminders: true,
+    methods: ['Bank Transfer', 'Payoneer', 'Wise'],
+    terms: 'Smart Stack Developers partner programme terms (summary)\n\n1. You are an independent marketer, not an employee. There is no salary; you earn commission only.\n2. Commission is earned only on money the client has actually paid to Smart Stack Developers and we have verified. If a client pays in instalments, commission is earned on each instalment. Refunds reduce commission.\n3. A lead belongs to the marketer who registered it first, for 180 days, unless it was already known to us.\n4. You must have the client\'s permission to pass on their details, and you must not spam, mislead or make promises on our behalf (prices, timelines or guarantees).\n5. Payouts are made on request once your approved commission reaches the minimum payout. You are responsible for your own taxes.\n6. We may suspend accounts that submit false or duplicate leads or break these terms.',
+  },
   // emails the system sends by itself
   automation: {
     ackOn: true,
@@ -74,6 +81,11 @@ const FIELDS = {
     announce: { type: 'text', max: 160 }, announceLink: { type: 'text', max: 300 }, announceUntil: { type: 'date' },
     whatsappOn: { type: 'bool' }, whatsappNumber: { type: 'text', max: 30 }, whatsappText: { type: 'text', max: 300 },
   },
+  partners: {
+    open: { type: 'bool' }, defaultType: { type: 'enum', values: ['percent', 'fixed'] }, defaultRate: { type: 'int', min: 0, max: 100000, default: 10 },
+    minPayout: { type: 'int', min: 0, max: 100000, default: 50 }, protectDays: { type: 'int', min: 7, max: 730, default: 180 }, notifyEmail: { type: 'email' },
+    emailMarketers: { type: 'bool' }, staffReminders: { type: 'bool' }, methods: { type: 'list', maxItems: 10, itemMax: 40 }, terms: { type: 'long', max: 20000 },
+  },
   tracking: { ga4Id: { type: 'text', max: 20 }, googleFile: { type: 'text', max: 80 }, bingCode: { type: 'text', max: 64 } },
   automation: {
     ackOn: { type: 'bool' }, ackText: { type: 'long', max: 2000 },
@@ -98,6 +110,12 @@ const CHECKS = {
     if (v.googleFile && !/^google[a-z0-9]{6,40}\.html$/.test(v.googleFile)) return { googleFile: 'The file name Google shows, like google1a2b3c4d5e6f.html' };
     v.bingCode = v.bingCode.trim();
     if (v.bingCode && !/^[A-F0-9]{16,64}$/i.test(v.bingCode)) return { bingCode: 'The code inside BingSiteAuth.xml (letters and numbers)' };
+    return null;
+  },
+  partners: (v) => {
+    if (v.defaultType === 'percent' && v.defaultRate > 100) return { defaultRate: 'A percentage cannot be over 100' };
+    if (!v.methods.length) return { methods: 'Add at least one payment method' };
+    if (v.terms.trim().length < 50) return { terms: 'Write the programme terms' };
     return null;
   },
   automation: (v) => (v.ackOn && v.ackText.trim().length < 10 ? { ackText: 'Write a short thank-you message' } : null),

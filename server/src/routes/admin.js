@@ -19,6 +19,7 @@ import { insightsAdmin } from './insights.js';
 import { growthAdmin } from './growth.js';
 import { whatsappRoutes } from './whatsapp.js';
 import { suiteAdmin } from './suite.js';
+import { partnersAdmin } from './partnersAdmin.js';
 
 export const adminRoutes = Router();
 adminRoutes.use(requireAuth);
@@ -373,3 +374,4 @@ adminRoutes.use('/reviews', reviewRoutes);
 adminRoutes.use(insightsAdmin); // /analytics, /seo
 adminRoutes.use('/marketing', marketingRoutes);
 adminRoutes.use('/whatsapp', whatsappRoutes);
+adminRoutes.use('/partners', partnersAdmin); // commission-based marketers

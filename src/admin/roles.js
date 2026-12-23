@@ -6,5 +6,6 @@ export const ACCESS = {
   dashboard: ROLES, enquiries: [...M, 'sales'], marketing: [...M, 'sales'], clients: [...M, 'sales'], billing: M,
   analytics: [...M, 'sales', 'editor'], seo: [...M, 'editor'], reviews: [...M, 'sales', 'editor'], jobs: [...M, 'hr'], applications: [...M, 'hr'],
   posts: [...M, 'editor'], projects: [...M, 'editor'], media: [...M, 'editor', 'hr'], users: M, audit: M, settings: M,
+  partners: [...M, 'sales'], partner_finance: M,
 };
 export const can = (user, section) => Boolean(user && ACCESS[section]?.includes(user.role));

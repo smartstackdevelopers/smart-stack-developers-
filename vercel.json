@@ -31,6 +31,8 @@
     { "source": "/BingSiteAuth.xml", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/verify/bing", "env": ["SS_PROXY_KEY"] },
     { "source": "/admin", "destination": "/_app" },
     { "source": "/admin/:path*", "destination": "/_app" },
+    { "source": "/partner", "destination": "/_app" },
+    { "source": "/partner/:path*", "destination": "/_app" },
     { "source": "/insights/:slug", "destination": "/_app" },
     { "source": "/success-stories/:slug", "destination": "/_app" },
     { "source": "/careers/:slug", "destination": "/_app" },
@@ -48,6 +50,14 @@
     },
     {
       "source": "/admin(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" }]
+    },
+    {
+      "source": "/partner",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" }]
+    },
+    {
+      "source": "/partner/(.*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" }]
     },
     {

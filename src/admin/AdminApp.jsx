@@ -47,6 +47,21 @@ const suite = (name) => lazy(() => import('./pages/GrowthSuite').then((m) => ({ 
 const SocialPlanner = suite('SocialPlanner');
 const CampaignLinks = suite('CampaignLinks');
 const Reports = suite('Reports');
+const mk = (name) => lazy(() => import('./pages/Marketers').then((m) => ({ default: m[name] })));
+const mk2 = (name) => lazy(() => import('./pages/MarketersMore').then((m) => ({ default: m[name] })));
+const MkOverview = mk('Overview');
+const MkList = mk('MarketersList');
+const MkLeads = mk('Leads');
+const MkServices = mk('Services');
+const MkProjects = mk('Projects');
+const MkCommissions = mk('Commissions');
+const MkPayouts = mk('Payouts');
+const MkReports = mk2('Reports');
+const MkResources = mk2('Resources');
+const MkAutomation = mk2('Automation');
+const MkTickets = mk2('Tickets');
+const MkFraud = mk2('Fraud');
+const MkSettings = mk2('ProgrammeSettings');
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
@@ -57,6 +72,11 @@ const NAV = [
     ['clients', '/admin/clients', 'award', 'Clients'], ['clients', '/admin/quotes', 'file', 'Quotations'], ['billing', '/admin/invoices', 'coin', 'Invoices']]],
   ['Marketing', [['marketing', '/admin/campaigns', 'mail', 'Email campaigns'], ['marketing', '/admin/contacts', 'users', 'Contacts'], ['marketing', '/admin/templates', 'file', 'Templates'], ['marketing', '/admin/whatsapp', 'msg', 'WhatsApp'], ['marketing', '/admin/social', 'li', 'Social posts'], ['marketing', '/admin/campaign-links', 'target', 'Campaign links'], ['marketing', '/admin/events', 'users', 'Events'],
     ['reviews', '/admin/reviews', 'star', 'Client reviews'], ['analytics', '/admin/analytics', 'chart', 'Website analytics'], ['analytics', '/admin/reports', 'layers', 'Growth reports'], ['seo', '/admin/seo', 'globe', 'SEO checker']]],
+  ['Marketers', [['partners', '/admin/marketers', 'chart', 'Marketers dashboard'], ['partners', '/admin/marketers/applications', 'file', 'Applications'], ['partners', '/admin/marketers/all', 'users', 'All marketers'],
+    ['partners', '/admin/marketers/leads', 'target', 'Marketer leads'], ['partners', '/admin/marketers/services', 'layers', 'Services & commission'], ['partner_finance', '/admin/marketers/projects', 'star', 'Projects'],
+    ['partner_finance', '/admin/marketers/commissions', 'coin', 'Commissions'], ['partner_finance', '/admin/marketers/payouts', 'cart', 'Payouts'], ['partner_finance', '/admin/marketers/reports', 'chart', 'Performance reports'],
+    ['partners', '/admin/marketers/resources', 'image', 'Marketing materials'], ['partners', '/admin/marketers/automation', 'clock', 'Follow-up automation'], ['partners', '/admin/marketers/tickets', 'msg', 'Support tickets'],
+    ['partner_finance', '/admin/marketers/fraud', 'shield', 'Fraud & audit log'], ['partner_finance', '/admin/marketers/settings', 'lock', 'Programme settings']]],
   ['Hiring', [['jobs', '/admin/jobs', 'users', 'Job posts'], ['applications', '/admin/applications', 'file', 'Applications'], ['applications', '/admin/interviews', 'clock', 'Interviews']]],
   ['Content', [['posts', '/admin/posts', 'layers', 'Blog / Insights'], ['projects', '/admin/projects', 'star', 'Projects'], ['posts', '/admin/landing', 'pin', 'City pages'], ['media', '/admin/media', 'image', 'Media library']]],
   ['Administration', [['users', '/admin/users', 'user', 'Team & roles'], ['audit', '/admin/audit', 'clock', 'Activity log'], ['settings', '/admin/settings', 'shield', 'Settings']]],
@@ -138,7 +158,7 @@ function Shell({ children }) {
           <div key={g} className="mt-4">
             <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[1px] text-[#6f8cb3] uppercase">{g}</p>
             {items.map(([k, to, ic, label]) => (
-              <NavLink key={to} to={to} end={to === '/admin'} className={({ isActive }) => `mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${isActive ? 'bg-accent text-white' : 'text-[#c9d6e8] hover:bg-white/8 hover:text-white'}`}>
+              <NavLink key={to} to={to} end={to === '/admin' || to === '/admin/marketers'}className={({ isActive }) => `mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${isActive ? 'bg-accent text-white' : 'text-[#c9d6e8] hover:bg-white/8 hover:text-white'}`}>
                 <Icon name={ic} className="h-[18px] w-[18px]" />{label}
               </NavLink>
             ))}
@@ -153,15 +173,15 @@ function Shell({ children }) {
 
   return (
     <div className="min-h-svh bg-[#f4f6fa] font-sans text-[#1d2b3f]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] bg-[#05193b] lg:block">{side}</aside>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] bg-[#05193b] lg:block print:hidden">{side}</aside>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 w-[264px] bg-[#05193b] shadow-2xl">{side}</aside>
         </div>
       )}
-      <div className="lg:pl-[248px]">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#e3e8ef] bg-white/90 px-4 backdrop-blur sm:px-6">
+      <div className="lg:pl-[248px] print:pl-0">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#e3e8ef] bg-white/90 px-4 backdrop-blur sm:px-6 print:hidden">
           <Button variant="ghost" size="sm" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Icon name="menu" className="h-5 w-5" /></Button>
           <span className="hidden text-[13px] text-[#66758a] lg:block">Smart Stack Developers · Admin</span>
           <div className="flex items-center gap-2">
@@ -248,6 +268,20 @@ export default function AdminApp() {
               <Route path="users" element={<Guard section="users"><Users /></Guard>} />
               <Route path="audit" element={<Guard section="audit"><Audit /></Guard>} />
               <Route path="settings" element={<Guard section="settings"><Settings /></Guard>} />
+              <Route path="marketers" element={<Guard section="partners"><MkOverview /></Guard>} />
+              <Route path="marketers/applications" element={<Guard section="partners"><MkList mode="applications" /></Guard>} />
+              <Route path="marketers/all" element={<Guard section="partners"><MkList mode="all" /></Guard>} />
+              <Route path="marketers/leads" element={<Guard section="partners"><MkLeads /></Guard>} />
+              <Route path="marketers/services" element={<Guard section="partners"><MkServices /></Guard>} />
+              <Route path="marketers/projects" element={<Guard section="partner_finance"><MkProjects /></Guard>} />
+              <Route path="marketers/commissions" element={<Guard section="partner_finance"><MkCommissions /></Guard>} />
+              <Route path="marketers/payouts" element={<Guard section="partner_finance"><MkPayouts /></Guard>} />
+              <Route path="marketers/reports" element={<Guard section="partner_finance"><MkReports /></Guard>} />
+              <Route path="marketers/resources" element={<Guard section="partners"><MkResources /></Guard>} />
+              <Route path="marketers/automation" element={<Guard section="partners"><MkAutomation /></Guard>} />
+              <Route path="marketers/tickets" element={<Guard section="partners"><MkTickets /></Guard>} />
+              <Route path="marketers/fraud" element={<Guard section="partner_finance"><MkFraud /></Guard>} />
+              <Route path="marketers/settings" element={<Guard section="partner_finance"><MkSettings /></Guard>} />
               <Route path="profile" element={<Profile />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>

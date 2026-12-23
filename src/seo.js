@@ -65,10 +65,12 @@ const PAGES = {
     'See a rough price range and timeline for a website, online shop, web app, mobile app or AI automation in about two minutes. Free, with no sign-up.'],
   '/events': ['Events and Webinars on Websites, Software and AI' + brand,
     'Free, practical webinars and events on websites, custom software and AI automation for growing businesses, from a London delivery studio.'],
+  '/partners': ['Partner Programme: Earn Commission Introducing Clients' + brand,
+    'Join the Smart Stack partner programme. Introduce businesses that need websites, apps, software or marketing and earn commission on every verified client payment.'],
   ...Object.fromEntries(Object.values(LEGAL_PAGES).map((p) => [p.path, [p.title + brand, p.seo]])),
 };
 
-const NAMES = { '/about': 'About', '/how-we-work': 'How We Work', '/what-we-do': 'What We Do', '/success-stories': 'Success Stories', '/insights': 'Insights', '/careers': 'Careers', '/contact': 'Contact', '/book': 'Book a Call', '/cost-calculator': 'Cost Calculator', '/events': 'Events', ...Object.fromEntries(Object.values(LEGAL_PAGES).map((p) => [p.path, p.title])) };
+const NAMES = { '/about': 'About', '/how-we-work': 'How We Work', '/what-we-do': 'What We Do', '/success-stories': 'Success Stories', '/insights': 'Insights', '/careers': 'Careers', '/contact': 'Contact', '/book': 'Book a Call', '/cost-calculator': 'Cost Calculator', '/events': 'Events', '/partners': 'Partner Programme', ...Object.fromEntries(Object.values(LEGAL_PAGES).map((p) => [p.path, p.title])) };
 
 /** Every address that gets its own pre-rendered page. */
 export function allRoutes() {

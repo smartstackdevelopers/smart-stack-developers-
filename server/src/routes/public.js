@@ -15,6 +15,7 @@ import { leadSource } from '../leads.js';
 import { waOptIn } from '../whatsapp.js';
 import { sendAck } from '../automation.js';
 import { suitePublic } from './suite.js';
+import { leadFromEnquiry } from './partner.js';
 
 export const publicRoutes = Router();
 
@@ -105,6 +106,8 @@ publicRoutes.post('/enquiries', async (req, res) => {
   if (d.whatsapp) await waOptIn({ phone: d.phone, name: d.name, email: d.email, consent: 'Ticked "send me updates on WhatsApp" on the website contact form' }).catch(() => null);
   // a thank-you to the sender (Settings → Automatic emails); never holds up the answer
   sendAck({ name: d.name, email: d.email }).catch(() => null);
+  // arrived through a commission-based marketer's link: the marketer gets the lead too
+  if (src.utm.mk) await leadFromEnquiry(req, src.utm.mk, { id: r.id, ...d }).catch(() => null);
   res.status(201).json({ ok: true, id: r.id });
 });
 
