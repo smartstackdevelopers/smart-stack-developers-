@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { post, put } from '../api';
-import { Button, Card, Input, LoadError, PageHeader, Spinner, TextArea, Toggle, useLoad, useToast } from '../ui';
+import { LEGAL_DEFAULTS, LEGAL_PAGES } from '../../data/legal';
+import { Button, Card, Input, LoadError, PageHeader, Select, Spinner, Tabs, TextArea, Toggle, useLoad, useToast } from '../ui';
 
-function Group({ title, sub, keyName, initial, children }) {
+const DAYS = [['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'], ['4', 'Thu'], ['5', 'Fri'], ['6', 'Sat'], ['7', 'Sun']];
+const HOURS = Array.from({ length: 25 }, (_, h) => [h, `${String(h).padStart(2, '0')}:00`]);
+
+function Group({ title, sub, keyName, initial, children, className = '' }) {
   const toast = useToast();
   const [f, setF] = useState(initial);
   const [err, setErr] = useState({});
@@ -14,7 +18,7 @@ function Group({ title, sub, keyName, initial, children }) {
     try { const r = await put(`/settings/${keyName}`, f); setF(r[keyName]); toast(`${title} saved`); } catch (e) { setErr(e.fields); toast(e.message, 'error'); } finally { setBusy(false); }
   }
   return (
-    <Card title={title} actions={<Button size="sm" variant="primary" loading={busy} onClick={save}>Save</Button>}>
+    <Card title={title} className={className} actions={<Button size="sm" variant="primary" loading={busy} onClick={save}>Save</Button>}>
       {sub && <p className="mb-4 text-[13px] text-[#66758a]">{sub}</p>}
       {children(f, set, err)}
     </Card>
@@ -117,13 +121,36 @@ function MailSettings() {
   );
 }
 
+/* Privacy, Cookie and Security pages: empty = the website's built-in text */
+function LegalSettings({ initial }) {
+  const [tab, setTab] = useState('privacy');
+  return (
+    <Group title="Privacy, Cookie and Security pages" keyName="legal" initial={initial} className="xl:col-span-2"
+      sub="The website shows a built-in text for each page. To change one, load it here, edit and save. Have a legal adviser review any change; clearing a box goes back to the built-in text.">
+      {(f, set, e) => (
+        <div className="grid gap-4">
+          <Tabs value={tab} onChange={setTab} items={Object.entries(LEGAL_PAGES).map(([k, p]) => [k, `${p.title}${f[k] ? ' · edited' : ''}`])} />
+          <TextArea label={`${LEGAL_PAGES[tab].title} text`} rows={16} value={f[tab]} onChange={set(tab)} error={e[tab]} max={40000}
+            placeholder="Empty: the website shows its built-in text." hint="Use ## for headings, - for bullet points and [text](https://link) for links." />
+          <div className="flex flex-wrap items-end gap-3">
+            <Button size="sm" icon="copy" onClick={() => set(tab)(LEGAL_DEFAULTS[tab])}>Load the built-in text to edit</Button>
+            {f[tab] && <Button size="sm" variant="ghost" onClick={() => set(tab)('')}>Use the built-in text again</Button>}
+            <a href={LEGAL_PAGES[tab].path} target="_blank" rel="noreferrer" className="text-[13px] font-semibold text-accent">View page ↗</a>
+            <Input className="ml-auto w-48" label="Last updated" type="date" value={f.updated} onChange={set('updated')} error={e.updated} />
+          </div>
+        </div>
+      )}
+    </Group>
+  );
+}
+
 export default function Settings() {
   const { data, error, loading, reload } = useLoad('/settings');
   if (loading && !data) return <div className="flex justify-center py-24 text-accent"><Spinner className="h-7 w-7" /></div>;
   if (error) return <LoadError error={error} retry={reload} />;
   return (
     <>
-      <PageHeader title="Settings" sub="Company details and careers options used by the website." />
+      <PageHeader title="Settings" sub="Company details, careers, email, billing, bookings and policy pages." />
       <div className="grid gap-6 xl:grid-cols-2">
         <Group title="Careers" keyName="careers" initial={data.careers} sub="Controls the application form on the Careers pages.">
           {(f, set, e) => (
@@ -149,6 +176,50 @@ export default function Settings() {
           )}
         </Group>
         <MailSettings />
+        <Group title="Quotes and invoices" keyName="billing" initial={data.billing} sub="Printed on every quotation and invoice. Type your own bank details here; they are only shown on invoices you send.">
+          {(f, set, e) => (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2"><Toggle label="VAT registered" hint="Adds VAT to new quotes and invoices and shows your VAT number" checked={f.vatRegistered} onChange={set('vatRegistered')} /></div>
+              {f.vatRegistered && <>
+                <Input label="VAT number" value={f.vatNumber} onChange={set('vatNumber')} error={e.vatNumber} placeholder="GB123456789" />
+                <Input label="VAT rate (%)" type="number" min={0} value={f.vatRate} onChange={(x) => set('vatRate')(x.target.value === '' ? '' : Number(x.target.value))} error={e.vatRate} />
+              </>}
+              <Input label="Invoices due after (days)" type="number" min={0} value={f.paymentDays} onChange={(x) => set('paymentDays')(Number(x.target.value))} error={e.paymentDays} />
+              <Input label="Quotes valid for (days)" type="number" min={1} value={f.quoteDays} onChange={(x) => set('quoteDays')(Number(x.target.value))} error={e.quoteDays} />
+              <TextArea className="sm:col-span-2" label="How to pay (bank details)" rows={4} value={f.bank} onChange={set('bank')} error={e.bank} max={600}
+                placeholder={'Account name: …\nSort code: …\nAccount number: …'} hint="You type these yourself. Shown on invoices only." />
+              <TextArea className="sm:col-span-2" label="Terms" rows={4} value={f.terms} onChange={set('terms')} error={e.terms} max={2000} hint="Printed at the bottom of quotes and invoices, e.g. deposit, payment stages, late payment." />
+            </div>
+          )}
+        </Group>
+        <Group title="Strategy call bookings" keyName="booking" initial={data.booking} sub="Times people can book on the website's Book a call page. All times are UK time.">
+          {(f, set, e) => (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2"><Toggle label="Taking bookings" hint="Switch off to hide all times (the page then points to the contact form)" checked={f.open} onChange={set('open')} /></div>
+              <fieldset className="sm:col-span-2">
+                <legend className="mb-1.5 text-[13px] font-semibold text-[#1d2b3f]">Days</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {DAYS.map(([v, l]) => {
+                    const on = f.weekdays.includes(v);
+                    return <button key={v} type="button" aria-pressed={on} onClick={() => set('weekdays')(on ? f.weekdays.filter((x) => x !== v) : [...f.weekdays, v].sort())}
+                      className={`h-9 rounded-lg border px-3 text-[13px] font-semibold ${on ? 'border-accent bg-accent text-white' : 'border-[#d5dce6] bg-white text-[#3b4a5e]'}`}>{l}</button>;
+                  })}
+                </div>
+                {e.weekdays && <p className="mt-1 text-[12px] text-[#c0392b]">{e.weekdays}</p>}
+              </fieldset>
+              <Select label="From" value={f.start} onChange={(x) => set('start')(Number(x.target.value))} options={HOURS.slice(0, 24)} error={e.start} />
+              <Select label="Until" value={f.end} onChange={(x) => set('end')(Number(x.target.value))} options={HOURS.slice(1)} error={e.end} />
+              <Select label="Call length" value={f.minutes} onChange={(x) => set('minutes')(Number(x.target.value))} options={[[15, '15 minutes'], [20, '20 minutes'], [30, '30 minutes'], [45, '45 minutes'], [60, '1 hour']]} />
+              <Select label="Earliest booking" value={f.noticeHours} onChange={(x) => set('noticeHours')(Number(x.target.value))} options={[[2, '2 hours ahead'], [4, '4 hours ahead'], [12, '12 hours ahead'], [24, '1 day ahead'], [48, '2 days ahead']]} />
+              <Select label="Furthest ahead" value={f.aheadDays} onChange={(x) => set('aheadDays')(Number(x.target.value))} options={[[7, '1 week'], [14, '2 weeks'], [21, '3 weeks'], [30, '30 days'], [60, '60 days']]} />
+              <Input label="Meeting link" value={f.meetingLink} onChange={set('meetingLink')} error={e.meetingLink} placeholder="https://meet.google.com/… or Teams/Zoom link" hint="Sent in the confirmation. Leave empty to send links by hand." />
+              <TextArea className="sm:col-span-2" label="Closed days" rows={4} value={(f.closed || []).join('\n')} error={e.closed}
+                onChange={(x) => set('closed')(x.target.value.split(/\r?\n/))} hint="One date per line (2027-12-24). UK bank holidays to the end of 2027 are already listed; add holidays and days off." />
+              <Input className="sm:col-span-2" label="Tell this email about new bookings" type="email" value={f.notifyEmail} onChange={set('notifyEmail')} error={e.notifyEmail} hint="Empty = the company email. Each booking also appears in Bookings and the sales pipeline." />
+            </div>
+          )}
+        </Group>
+        <LegalSettings initial={data.legal} />
         <Card title="AI assistant" className="xl:col-span-2">
           <p className="text-[14px] leading-[1.6] text-[#3b4a5e]">Not switched on yet. Once an AI key is added on the server (by you, never in this page), this area can draft job posts and articles, summarise enquiries, and help shortlist CVs. Nothing is sent to an AI service until then.</p>
         </Card>

@@ -9,6 +9,8 @@ import { db } from './db.js';
 import { can, ROLE_LABELS } from './roles.js';
 import { audit } from './audit.js';
 import { bad, clientIp, HttpError, limiter } from './util.js';
+import { checkCode, hashRecovery, newRecoveryCodes, newSecret, otpauthUri } from './totp.js';
+import { decrypt, encrypt } from './mailer.js';
 
 const COOKIE = 'ss_admin';
 const MAX_FAILS = 5;
@@ -16,6 +18,7 @@ const LOCK_MINUTES = 15;
 // a real hash to compare against when the email is unknown, so timing does not reveal accounts
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password-placeholder', 12);
 const loginLimit = limiter(10, 15 * 60 * 1000);
+const codeLimit = limiter(15, 15 * 60 * 1000); // 2-step codes (each account also locks after 5 wrong ones)
 
 export const hashPassword = (p) => bcrypt.hash(p, 12);
 
@@ -36,7 +39,7 @@ const cookieOpts = () => ({
   maxAge: config.sessionHours * 3600 * 1000,
 });
 
-export const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, roleLabel: ROLE_LABELS[u.role], active: u.active, lastLoginAt: u.last_login_at, createdAt: u.created_at });
+export const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, roleLabel: ROLE_LABELS[u.role], active: u.active, lastLoginAt: u.last_login_at, createdAt: u.created_at, twoFactor: Boolean(u.totp_enabled), recoveryLeft: Array.isArray(u.recovery_codes) ? u.recovery_codes.length : 0 });
 
 /* Blocks cross-site requests that try to change data. */
 export function csrfGuard(req, _res, next) {
@@ -86,11 +89,88 @@ authRoutes.post('/login', async (req, res) => {
     }
     throw new HttpError(401, 'Email or password is not correct');
   }
+  // with 2-step verification on, the password only earns a short ticket for the code step
+  if (u.totp_enabled) {
+    const ticket = jwt.sign({ sub: u.id, v: u.token_version, p: '2fa' }, config.jwtSecret, { algorithm: 'HS256', expiresIn: '5m' });
+    return res.json({ twoFactor: true, ticket });
+  }
+  await signIn(res, u, ip, `${u.email} signed in`);
+});
+
+async function signIn(res, u, ip, summary) {
   await db.query('UPDATE users SET failed_attempts = 0, locked_until = NULL, last_login_at = now() WHERE id = $1', [u.id]);
   const token = jwt.sign({ sub: u.id, v: u.token_version }, config.jwtSecret, { algorithm: 'HS256', expiresIn: `${config.sessionHours}h` });
   res.cookie(COOKIE, token, cookieOpts());
-  await audit({ user: u, ip }, 'login', 'user', u.id, `${u.email} signed in`);
+  await audit({ user: u, ip }, 'login', 'user', u.id, summary);
   res.json({ user: publicUser(u) });
+}
+
+// a wrong code counts like a wrong password (5 in a row lock the account for 15 minutes)
+async function failedAttempt(u, ip) {
+  const fails = u.failed_attempts + 1;
+  await db.query('UPDATE users SET failed_attempts = $2, locked_until = $3 WHERE id = $1',
+    [u.id, fails >= MAX_FAILS ? 0 : fails, fails >= MAX_FAILS ? new Date(Date.now() + LOCK_MINUTES * 60000) : null]);
+  if (fails >= MAX_FAILS) await audit({ user: u, ip }, 'lock', 'user', u.id, `${u.email} locked after ${MAX_FAILS} wrong codes`);
+}
+
+// second step: the 6-digit code from the authenticator app, or a one-use recovery code
+authRoutes.post('/2fa', async (req, res) => {
+  const ip = clientIp(req);
+  if (!codeLimit(ip)) throw new HttpError(429, 'Too many sign-in attempts. Wait 15 minutes and try again.');
+  let claims;
+  try { claims = jwt.verify(String(req.body?.ticket || ''), config.jwtSecret, { algorithms: ['HS256'] }); } catch { throw new HttpError(401, 'This sign-in took too long. Enter your password again.'); }
+  if (claims.p !== '2fa') throw new HttpError(401, 'Enter your password again.');
+  const u = await db.one('SELECT * FROM users WHERE id = $1', [claims.sub]);
+  if (!u || !u.active || u.token_version !== claims.v || !u.totp_enabled) throw new HttpError(401, 'Enter your password again.');
+  if (u.locked_until && new Date(u.locked_until) > new Date()) throw new HttpError(423, `This account is locked after too many wrong codes. Try again after ${LOCK_MINUTES} minutes.`);
+  const code = String(req.body?.code || '').trim();
+  const step = checkCode(decrypt(u.totp_secret), code, u.totp_last_step);
+  if (step != null) {
+    await db.query('UPDATE users SET totp_last_step = $2 WHERE id = $1', [u.id, step]);
+    return signIn(res, u, ip, `${u.email} signed in (2-step)`);
+  }
+  const hash = hashRecovery(code);
+  const codes = Array.isArray(u.recovery_codes) ? u.recovery_codes : [];
+  if (code.length >= 10 && codes.includes(hash)) {
+    const left = codes.filter((c) => c !== hash);
+    await db.query('UPDATE users SET recovery_codes = $2 WHERE id = $1', [u.id, JSON.stringify(left)]);
+    return signIn(res, { ...u, recovery_codes: left }, ip, `${u.email} signed in with a recovery code (${left.length} left)`);
+  }
+  await failedAttempt(u, ip);
+  throw new HttpError(401, 'That code is not correct. Check the time on your phone, or use a recovery code.');
+});
+
+/* Turning 2-step verification on and off, from My account */
+authRoutes.post('/2fa/setup', requireAuth, async (req, res) => {
+  if (req.user.totp_enabled) throw bad('2-step verification is already on');
+  const secret = newSecret();
+  await db.query('UPDATE users SET totp_secret = $2, totp_last_step = NULL WHERE id = $1', [req.user.id, encrypt(secret)]);
+  res.json({ secret, uri: otpauthUri(secret, req.user.email) });
+});
+authRoutes.post('/2fa/enable', requireAuth, async (req, res) => {
+  if (req.user.totp_enabled) throw bad('2-step verification is already on');
+  if (!req.user.totp_secret) throw bad('Start the setup again');
+  const step = checkCode(decrypt(req.user.totp_secret), req.body?.code);
+  if (step == null) throw bad('That code is not correct. Make sure the time on your phone is right and try the newest code.', { code: 'Not correct' });
+  const codes = newRecoveryCodes();
+  const u = await db.one('UPDATE users SET totp_enabled = TRUE, totp_last_step = $2, recovery_codes = $3, updated_at = now() WHERE id = $1 RETURNING *',
+    [req.user.id, step, JSON.stringify(codes.map(hashRecovery))]);
+  await audit(req, 'update', 'user', u.id, 'Turned on 2-step verification');
+  res.json({ user: publicUser(u), recoveryCodes: codes });
+});
+authRoutes.post('/2fa/disable', requireAuth, async (req, res) => {
+  if (!(await bcrypt.compare(String(req.body?.password || ''), req.user.password_hash))) throw bad('Password is not correct', { password: 'Not correct' });
+  const u = await db.one("UPDATE users SET totp_enabled = FALSE, totp_secret = NULL, totp_last_step = NULL, recovery_codes = '[]', updated_at = now() WHERE id = $1 RETURNING *", [req.user.id]);
+  await audit(req, 'update', 'user', u.id, 'Turned off 2-step verification');
+  res.json({ user: publicUser(u) });
+});
+authRoutes.post('/2fa/recovery', requireAuth, async (req, res) => {
+  if (!req.user.totp_enabled) throw bad('Turn on 2-step verification first');
+  if (!(await bcrypt.compare(String(req.body?.password || ''), req.user.password_hash))) throw bad('Password is not correct', { password: 'Not correct' });
+  const codes = newRecoveryCodes();
+  await db.query('UPDATE users SET recovery_codes = $2 WHERE id = $1', [req.user.id, JSON.stringify(codes.map(hashRecovery))]);
+  await audit(req, 'update', 'user', req.user.id, 'Made new recovery codes');
+  res.json({ recoveryCodes: codes });
 });
 
 authRoutes.post('/logout', (_req, res) => {

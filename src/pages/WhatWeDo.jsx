@@ -14,7 +14,7 @@ export default function WhatWeDo() {
             <div className="enter enter-1"><Badge>Our Services</Badge></div>
             <h1 className="mt-3 mb-6 text-[clamp(2.4rem,4.4vw,3.75rem)] font-semibold leading-[1.05] tracking-[-2px]"><TypeLines lines={['What We Deliver for', 'Growing Businesses']} colors={['', 'text-hl']} /></h1>
             <p className="enter enter-2 mb-8 max-w-[58ch] text-[20px] leading-8 text-white/90">AI automation, websites, custom software, SEO, marketing, QA testing and brand design from one senior team based in London.</p>
-            <div className="enter enter-3 flex flex-wrap gap-3"><Btn to="/contact" arrow>Book a strategy call</Btn><Btn to="/success-stories" variant="ghost">View work</Btn></div>
+            <div className="enter enter-3 flex flex-wrap gap-3"><Btn to="/book" arrow>Book a strategy call</Btn><Btn to="/success-stories" variant="ghost">View work</Btn></div>
           </div>
           <Reveal className="enter enter-4 group relative aspect-[4/3] overflow-hidden">
             <img src="/images/brand/service-software.webp" alt="Senior engineer reviewing a software build" className="h-full w-full object-cover" />
@@ -57,7 +57,7 @@ export default function WhatWeDo() {
               <p className="mt-6 border-l-[3px] border-accent pl-4 text-[17px] italic leading-[26px] text-heading">{s.outcome}</p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Btn to={`/services/${s.id}`} arrow>Explore {s.short}</Btn>
-                <Btn to="/contact" variant="outline">Book a call</Btn>
+                <Btn to="/book" variant="outline">Book a call</Btn>
               </div>
             </Reveal>
           </div>

@@ -2,7 +2,7 @@
    (so the pre-rendered HTML and the first browser render match), then swap in the
    latest published version once it arrives. */
 import { useEffect, useState } from 'react';
-import { INSIGHTS, JOBS, SITE_SETTINGS, STORIES } from './content';
+import { INSIGHTS, JOBS, LEGAL, SITE_SETTINGS, STORIES } from './content';
 
 export const API = '/api/v1';
 const BASE = { posts: INSIGHTS, projects: STORIES, jobs: JOBS };
@@ -45,6 +45,13 @@ export function useLiveItem(kind, slug, initial) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind, slug]);
   return [item, state];
+}
+
+/** Privacy / Cookie / Security texts: the build-time copy first, then the latest from the admin. */
+export function useLegal() {
+  const [s, set] = useState(LEGAL);
+  useEffect(() => { load('legal').then((x) => x && set(x)).catch(() => {}); }, []);
+  return s;
 }
 
 export function useSettings() {

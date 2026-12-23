@@ -6,6 +6,7 @@ import { del, download, patch, post } from '../api';
 import { can } from '../roles';
 import { Avatar, Badge, Button, Card, Drawer, Empty, LoadError, Pager, PageHeader, SearchBox, Select, Spinner, Table, Tabs, fmtDateTime, timeAgo, useConfirm, useLoad, useToast } from '../ui';
 import { Notes } from './Enquiries';
+import { HiringPanel } from './Hiring';
 
 const STAGES = ['new', 'screening', 'interview', 'offer', 'hired', 'rejected'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -59,6 +60,7 @@ function Detail({ id, onChange, onClose, canDelete }) {
         <Select label="Stage" value={a.stage} onChange={(e) => set({ stage: e.target.value })} options={STAGES.map((s) => [s, cap(s)])} />
         <div><span className="mb-1.5 block text-[13px] font-semibold text-[#3b4a5e]">Rating</span><Stars value={a.rating} onChange={(rating) => set({ rating })} /></div>
       </div>
+      <HiringPanel a={a} onApp={setData} />
       <Notes notes={a.notes} onAdd={async (text) => { const r = await post(`/applications/${a.id}/notes`, { text }); setData(r); }} />
       {canDelete && <div className="border-t border-[#eef1f5] pt-4"><Button variant="danger" size="sm" icon="x" onClick={remove}>Delete application and CV</Button></div>}
     </div>
@@ -72,7 +74,7 @@ export default function Applications() {
   const [stage, setStage] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(() => Number(qs.get('open')) || null);
   const params = new URLSearchParams({ page, ...(stage && { stage }), ...(q && { q }), ...(job && { job }) }).toString();
   const { data, error, loading, reload, setData } = useLoad(`/applications?${params}`);
   const jobs = useLoad('/jobs?size=100').data?.rows || [];
@@ -107,7 +109,7 @@ export default function Applications() {
           </>
         )}
       </Card>
-      <Drawer open={!!open} onClose={() => setOpen(null)} title="Application">
+      <Drawer open={!!open} onClose={() => setOpen(null)} title="Application" wide>
         {open && <Detail id={open} canDelete={can(user, 'settings')} onClose={() => setOpen(null)}
           onChange={(r) => (r ? setData((d) => d && { ...d, rows: d.rows.map((x) => (x.id === r.id ? { ...x, stage: r.stage, rating: r.rating } : x)) }) : reload())} />}
       </Drawer>

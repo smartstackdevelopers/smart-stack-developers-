@@ -24,15 +24,29 @@ const Users = lazy(() => import('./pages/Users'));
 const Audit = lazy(() => import('./pages/Audit'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Profile = lazy(() => import('./pages/Profile'));
+const Pipeline = lazy(() => import('./pages/Pipeline'));
+const Bookings = lazy(() => import('./pages/Bookings'));
+const Clients = lazy(() => import('./pages/Clients'));
+const ClientDetail = lazy(() => import('./pages/Clients').then((m) => ({ default: m.ClientDetail })));
+const Quotes = lazy(() => import('./pages/Billing').then((m) => ({ default: m.QuotesPage })));
+const QuoteEdit = lazy(() => import('./pages/Billing').then((m) => ({ default: m.QuoteEditPage })));
+const Invoices = lazy(() => import('./pages/Billing').then((m) => ({ default: m.InvoicesPage })));
+const InvoiceEdit = lazy(() => import('./pages/Billing').then((m) => ({ default: m.InvoiceEditPage })));
+const Reviews = lazy(() => import('./pages/Reviews'));
+const Analytics = lazy(() => import('./pages/Insights').then((m) => ({ default: m.Analytics })));
+const Seo = lazy(() => import('./pages/Insights').then((m) => ({ default: m.Seo })));
+const Interviews = lazy(() => import('./pages/Hiring').then((m) => ({ default: m.Interviews })));
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
 
 const NAV = [
   ['Overview', [['dashboard', '/admin', 'chart', 'Dashboard']]],
-  ['Sales', [['enquiries', '/admin/enquiries', 'msg', 'Enquiries']]],
-  ['Marketing', [['marketing', '/admin/campaigns', 'mail', 'Email campaigns'], ['marketing', '/admin/contacts', 'users', 'Contacts'], ['marketing', '/admin/templates', 'file', 'Templates']]],
-  ['Hiring', [['jobs', '/admin/jobs', 'users', 'Job posts'], ['applications', '/admin/applications', 'file', 'Applications']]],
+  ['Sales', [['enquiries', '/admin/enquiries', 'msg', 'Enquiries'], ['enquiries', '/admin/pipeline', 'target', 'Pipeline'], ['enquiries', '/admin/bookings', 'clock', 'Bookings'],
+    ['clients', '/admin/clients', 'award', 'Clients'], ['clients', '/admin/quotes', 'file', 'Quotations'], ['billing', '/admin/invoices', 'coin', 'Invoices']]],
+  ['Marketing', [['marketing', '/admin/campaigns', 'mail', 'Email campaigns'], ['marketing', '/admin/contacts', 'users', 'Contacts'], ['marketing', '/admin/templates', 'file', 'Templates'],
+    ['reviews', '/admin/reviews', 'star', 'Client reviews'], ['analytics', '/admin/analytics', 'chart', 'Website analytics'], ['seo', '/admin/seo', 'globe', 'SEO checker']]],
+  ['Hiring', [['jobs', '/admin/jobs', 'users', 'Job posts'], ['applications', '/admin/applications', 'file', 'Applications'], ['applications', '/admin/interviews', 'clock', 'Interviews']]],
   ['Content', [['posts', '/admin/posts', 'layers', 'Blog / Insights'], ['projects', '/admin/projects', 'star', 'Projects'], ['media', '/admin/media', 'image', 'Media library']]],
   ['Administration', [['users', '/admin/users', 'user', 'Team & roles'], ['audit', '/admin/audit', 'clock', 'Activity log'], ['settings', '/admin/settings', 'shield', 'Settings']]],
 ];
@@ -40,14 +54,41 @@ const NAV = [
 function Login({ onDone }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [ticket, setTicket] = useState('');
+  const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(e) {
     e.preventDefault();
     setErr(''); setBusy(true);
-    try { const r = await post('/auth/login', { email, password }); setPassword(''); onDone(r.user); }
-    catch (x) { setErr(x.message); }
-    finally { setBusy(false); }
+    try {
+      if (ticket) { const r = await post('/auth/2fa', { ticket, code }); onDone(r.user); return; }
+      const r = await post('/auth/login', { email, password });
+      setPassword('');
+      if (r.twoFactor) setTicket(r.ticket); else onDone(r.user);
+    } catch (x) {
+      setErr(x.message);
+      if (ticket && x.status === 401 && /password/i.test(x.message)) { setTicket(''); setCode(''); }
+    } finally { setBusy(false); }
+  }
+  if (ticket) {
+    return (
+      <div className="flex min-h-svh items-center justify-center bg-[#05193b] p-4">
+        <form onSubmit={submit} className="w-full max-w-[400px] rounded-2xl bg-white p-8 shadow-2xl" noValidate>
+          <div className="mb-6 flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#eaf3fd] text-accent"><Icon name="lock" className="h-5 w-5" /></span>
+            <div><p className="text-[17px] font-bold text-[#0f1f36]">2-step verification</p><p className="text-[13px] text-[#66758a]">Enter the 6-digit code from your authenticator app</p></div>
+          </div>
+          <div className="grid gap-4">
+            <Input label="Code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="123 456" required autoFocus
+              hint="Lost your phone? Type one of your recovery codes instead." />
+            {err && <p role="alert" className="rounded-lg bg-[#fde9e7] px-3 py-2.5 text-[13px] font-medium text-[#b0352a]">{err}</p>}
+            <Button type="submit" variant="primary" loading={busy} className="w-full" disabled={!code.trim()}>Verify and sign in</Button>
+            <button type="button" className="text-[13px] font-semibold text-accent" onClick={() => { setTicket(''); setCode(''); setErr(''); }}>Back</button>
+          </div>
+        </form>
+      </div>
+    );
   }
   return (
     <div className="flex min-h-svh items-center justify-center bg-[#05193b] p-4">
@@ -160,6 +201,18 @@ export default function AdminApp() {
             <Routes>
               <Route index element={<Dashboard />} />
               <Route path="enquiries" element={<Guard section="enquiries"><Enquiries /></Guard>} />
+              <Route path="pipeline" element={<Guard section="enquiries"><Pipeline /></Guard>} />
+              <Route path="bookings" element={<Guard section="enquiries"><Bookings /></Guard>} />
+              <Route path="clients" element={<Guard section="clients"><Clients /></Guard>} />
+              <Route path="clients/:id" element={<Guard section="clients"><ClientDetail /></Guard>} />
+              <Route path="quotes" element={<Guard section="clients"><Quotes /></Guard>} />
+              <Route path="quotes/:id" element={<Guard section="clients"><QuoteEdit /></Guard>} />
+              <Route path="invoices" element={<Guard section="billing"><Invoices /></Guard>} />
+              <Route path="invoices/:id" element={<Guard section="billing"><InvoiceEdit /></Guard>} />
+              <Route path="reviews" element={<Guard section="reviews"><Reviews /></Guard>} />
+              <Route path="analytics" element={<Guard section="analytics"><Analytics /></Guard>} />
+              <Route path="seo" element={<Guard section="seo"><Seo /></Guard>} />
+              <Route path="interviews" element={<Guard section="applications"><Interviews /></Guard>} />
               <Route path="campaigns" element={<Guard section="marketing"><Campaigns /></Guard>} />
               <Route path="campaigns/:id" element={<Guard section="marketing"><CampaignEdit /></Guard>} />
               <Route path="contacts" element={<Guard section="marketing"><Contacts /></Guard>} />

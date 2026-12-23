@@ -74,6 +74,10 @@ export default function Users() {
     change(u, { active: !u.active }, u.active ? `${u.name} switched off` : `${u.name} switched on`);
   };
 
+  const reset2fa = async (u) => {
+    if (!(await confirm({ title: `Reset 2-step verification for ${u.name}?`, text: 'Use this when they lost their phone and their recovery codes. They are signed out, can sign in with only their password, and should set 2-step up again.', ok: 'Reset', danger: true }))) return;
+    try { await post(`/users/${u.id}/2fa-reset`); toast(`2-step verification reset for ${u.name}`); reload(); } catch (e) { toast(e.message, 'error'); }
+  };
   const columns = [
     { key: 'name', label: 'Member', render: (u) => <div className="flex items-center gap-3"><Avatar name={u.name} /><div className="min-w-0"><p className="font-semibold">{u.name}{u.id === me.id && <span className="ml-1.5 text-[12px] font-normal text-[#66758a]">(you)</span>}</p><p className="text-[12px] text-[#66758a]">{u.email}</p></div></div> },
     { key: 'role', label: 'Role', render: (u) => (canManage(u)
@@ -82,11 +86,13 @@ export default function Users() {
         </select>
       : <Badge tone={u.role === 'super_admin' ? 'violet' : 'blue'}>{ROLE_LABELS[u.role]}</Badge>) },
     { key: 'active', label: 'Status', render: (u) => <Badge tone={u.active ? 'green' : 'gray'}>{u.active ? 'Active' : 'Switched off'}</Badge> },
+    { key: 'twoFactor', label: '2-step', render: (u) => <Badge tone={u.twoFactor ? 'green' : 'amber'}>{u.twoFactor ? 'On' : 'Off'}</Badge>, className: 'hidden md:table-cell' },
     { key: 'lastLoginAt', label: 'Last sign-in', render: (u) => (u.lastLoginAt ? timeAgo(u.lastLoginAt) : 'Never'), className: 'hidden md:table-cell' },
     { key: 'createdAt', label: 'Added', render: (u) => fmtDate(u.createdAt), className: 'hidden lg:table-cell' },
     { key: 'actions', label: '', className: 'text-right', render: (u) => canManage(u) && (
       <div className="flex justify-end gap-1.5">
         <Button size="sm" onClick={() => setResetFor(u)}>New password</Button>
+        {u.twoFactor && <Button size="sm" onClick={() => reset2fa(u)}>Reset 2-step</Button>}
         <Button size="sm" variant={u.active ? 'danger' : 'secondary'} onClick={() => toggle(u)}>{u.active ? 'Switch off' : 'Switch on'}</Button>
       </div>
     ) },

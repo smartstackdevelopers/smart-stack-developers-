@@ -114,6 +114,8 @@ export const STORIES = snapshot.projects;
 export const INSIGHTS = snapshot.posts;
 export const JOBS = snapshot.jobs;
 export const SITE_SETTINGS = snapshot.settings;
+// Privacy / Cookie / Security texts edited in the admin (empty = the default in legal.js)
+export const LEGAL = snapshot.legal || {};
 // which service each project tag belongs to, to link projects and services both ways
 const TAG_SERVICE = {
   Website: 'web', 'Content Architecture': 'web', 'Product UX': 'web', Accessibility: 'web', 'Booking UX': 'web', 'Resident UX': 'web',

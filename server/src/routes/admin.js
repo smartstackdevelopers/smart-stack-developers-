@@ -12,6 +12,10 @@ import { bad, clean, HttpError, notFound, page } from '../util.js';
 import { crudRoutes } from './crud.js';
 import { settingsRoutes } from './settings.js';
 import { marketingRoutes, newsletterDraft } from './marketing.js';
+import { clientRoutes } from './clients.js';
+import { bookingAdmin } from './booking.js';
+import { hiringRoutes, reviewRoutes } from './hiring.js';
+import { insightsAdmin } from './insights.js';
 
 export const adminRoutes = Router();
 adminRoutes.use(requireAuth);
@@ -22,7 +26,7 @@ const note = (req, text) => ({ at: new Date().toISOString(), by: req.user.name, 
 /* ---------- dashboard ---------- */
 adminRoutes.get('/dashboard', requireAccess('dashboard'), async (_req, res) => {
   const n = async (sql) => Number((await db.one(sql)).n);
-  const [enqNew, enq30, appsActive, apps30, jobsOpen, postsLive, projectsLive, users] = await Promise.all([
+  const [enqNew, enq30, appsActive, apps30, jobsOpen, postsLive, projectsLive, users, followDue, callsSoon, interviewsSoon] = await Promise.all([
     n("SELECT count(*)::int AS n FROM enquiries WHERE status = 'new'"),
     n("SELECT count(*)::int AS n FROM enquiries WHERE created_at > now() - interval '30 days' AND status <> 'spam'"),
     n("SELECT count(*)::int AS n FROM applications WHERE stage NOT IN ('hired', 'rejected')"),
@@ -31,6 +35,9 @@ adminRoutes.get('/dashboard', requireAccess('dashboard'), async (_req, res) => {
     n("SELECT count(*)::int AS n FROM posts WHERE status = 'published'"),
     n("SELECT count(*)::int AS n FROM projects WHERE status = 'published'"),
     n('SELECT count(*)::int AS n FROM users WHERE active'),
+    n("SELECT count(*)::int AS n FROM enquiries WHERE follow_up_on <= CURRENT_DATE AND status IN ('new', 'contacted', 'qualified', 'proposal')"),
+    n("SELECT count(*)::int AS n FROM bookings WHERE status = 'confirmed' AND starts_at > now() AND starts_at < now() + interval '7 days'"),
+    n("SELECT count(*)::int AS n FROM interviews WHERE status = 'scheduled' AND starts_at > now() AND starts_at < now() + interval '7 days'"),
   ]);
   const days = async (table, extra = '') => db.rows(
     `SELECT to_char(d, 'YYYY-MM-DD') AS day, (SELECT count(*)::int FROM ${table} t WHERE t.created_at >= d AND t.created_at < d + interval '1 day' ${extra}) AS n
@@ -46,7 +53,7 @@ adminRoutes.get('/dashboard', requireAccess('dashboard'), async (_req, res) => {
     db.rows('SELECT user_name, action, entity, summary, created_at FROM audit_log ORDER BY created_at DESC LIMIT 10'),
   ]);
   res.json({
-    kpis: { enqNew, enq30, appsActive, apps30, jobsOpen, postsLive, projectsLive, users },
+    kpis: { enqNew, enq30, appsActive, apps30, jobsOpen, postsLive, projectsLive, users, followDue, callsSoon, interviewsSoon },
     enqDays, appDays, stages, enqStatus, services, recentEnq, recentApps, activity,
   });
 });
@@ -63,8 +70,27 @@ function enquiryFilter(q) {
   if (q.status && ENQ_STATUS.includes(q.status)) { args.push(q.status); where.push(`e.status = $${args.length}`); }
   else if (!q.status) where.push("e.status <> 'spam'");
   if (q.service) { args.push(String(q.service)); where.push(`e.service = $${args.length}`); }
+  if (q.due) where.push("e.follow_up_on <= CURRENT_DATE AND e.status NOT IN ('won', 'lost', 'spam')");
   return { w: where.length ? `WHERE ${where.join(' AND ')}` : '', args };
 }
+
+// the pipeline board: open and recently closed deals by stage, with totals
+enq.get('/pipeline', async (_req, res) => {
+  const rows = await db.rows(`SELECT e.id, e.name, e.email, e.service, e.budget, e.status, e.value_gbp, e.follow_up_on, e.created_at, e.closed_at, e.client_id, u.name AS assigned_name
+    FROM enquiries e LEFT JOIN users u ON u.id = e.assigned_to
+    WHERE e.status IN ('new', 'contacted', 'qualified', 'proposal') OR (e.status IN ('won', 'lost') AND e.closed_at > now() - interval '90 days')
+    ORDER BY e.follow_up_on NULLS LAST, e.created_at DESC LIMIT 500`);
+  const n = async (sql) => (await db.one(sql)).n;
+  const [openValue, wonMonth, wonMonthCount, due, won90, closed90] = await Promise.all([
+    n("SELECT coalesce(sum(value_gbp), 0)::int AS n FROM enquiries WHERE status IN ('new', 'contacted', 'qualified', 'proposal')"),
+    n("SELECT coalesce(sum(value_gbp), 0)::int AS n FROM enquiries WHERE status = 'won' AND closed_at >= date_trunc('month', now())"),
+    n("SELECT count(*)::int AS n FROM enquiries WHERE status = 'won' AND closed_at >= date_trunc('month', now())"),
+    n("SELECT count(*)::int AS n FROM enquiries WHERE follow_up_on <= CURRENT_DATE AND status IN ('new', 'contacted', 'qualified', 'proposal')"),
+    n("SELECT count(*)::int AS n FROM enquiries WHERE status = 'won' AND closed_at > now() - interval '90 days'"),
+    n("SELECT count(*)::int AS n FROM enquiries WHERE status IN ('won', 'lost') AND closed_at > now() - interval '90 days'"),
+  ]);
+  res.json({ rows, totals: { openValue, wonMonth, wonMonthCount, due, winRate: closed90 ? Math.round((won90 / closed90) * 100) : null } });
+});
 
 enq.get('/', async (req, res) => {
   const { page: p, size, offset } = page(req.query);
@@ -96,11 +122,18 @@ enq.get('/:id', async (req, res) => {
 });
 
 enq.patch('/:id', async (req, res) => {
-  const d = clean(req.body, { status: { type: 'enum', values: ENQ_STATUS }, assigned_to: { type: 'int', min: 1 } }, { partial: true });
+  const d = clean(req.body, {
+    status: { type: 'enum', values: ENQ_STATUS }, assigned_to: { type: 'int', min: 1 },
+    value_gbp: { type: 'int', min: 0, max: 10000000 }, follow_up_on: { type: 'date' }, lost_reason: { type: 'text', max: 200 },
+  }, { partial: true });
   if ('assigned_to' in d && d.assigned_to && !(await db.one('SELECT id FROM users WHERE id = $1 AND active', [d.assigned_to]))) throw bad('Unknown team member');
+  // closing a deal records when; reopening it clears that, and a closed deal needs no follow-up
+  const closed = ['won', 'lost'].includes(d.status);
+  if (closed) delete d.follow_up_on;
+  const closing = d.status ? (closed ? ', closed_at = coalesce(closed_at, now()), follow_up_on = NULL' : ', closed_at = NULL') : '';
   const keys = Object.keys(d);
-  if (!keys.length) throw bad('Nothing to change');
-  const row = await db.one(`UPDATE enquiries SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')}, updated_at = now() WHERE id = $1 RETURNING *`, [id(req), ...keys.map((k) => d[k])]);
+  if (!keys.length && !closing) throw bad('Nothing to change');
+  const row = await db.one(`UPDATE enquiries SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')}${closing}, updated_at = now() WHERE id = $1 RETURNING *`, [id(req), ...keys.map((k) => d[k])]);
   if (!row) throw notFound();
   await audit(req, 'update', 'enquiry', row.id, `Enquiry from ${row.name}: ${keys.map((k) => `${k} → ${d[k] ?? 'none'}`).join(', ')}`);
   res.json(row);
@@ -112,6 +145,18 @@ enq.post('/:id/notes', async (req, res) => {
   const row = await db.one("UPDATE enquiries SET notes = notes || $2::jsonb, updated_at = now() WHERE id = $1 RETURNING *", [id(req), JSON.stringify([note(req, text)])]);
   if (!row) throw notFound();
   res.json(row);
+});
+
+// a deal turns into a client (for quotes, invoices and the client portal)
+enq.post('/:id/client', requireAccess('clients'), async (req, res) => {
+  const e = await db.one('SELECT * FROM enquiries WHERE id = $1', [id(req)]);
+  if (!e) throw notFound();
+  if (e.client_id) return res.json({ clientId: e.client_id, existing: true });
+  const same = await db.one('SELECT id FROM clients WHERE lower(email) = lower($1)', [e.email]);
+  const c = same || await db.one('INSERT INTO clients (name, email, phone, created_by) VALUES ($1, $2, $3, $4) RETURNING id', [e.name, e.email, e.phone || '', req.user.id]);
+  await db.query('UPDATE enquiries SET client_id = $2, updated_at = now() WHERE id = $1', [e.id, c.id]);
+  await audit(req, 'create', 'client', c.id, `Made ${e.name} a client from their enquiry`);
+  res.status(201).json({ clientId: c.id, existing: !!same });
 });
 
 enq.delete('/:id', requireAccess('settings'), async (req, res) => {
@@ -289,6 +334,16 @@ users.post('/:id/password', async (req, res) => {
   await audit(req, 'update', 'user', target.id, `Set a new password for ${target.name}`);
   res.json({ ok: true });
 });
+// someone lost their phone and their recovery codes: switch 2-step off so they can sign in and set it up again
+users.post('/:id/2fa-reset', async (req, res) => {
+  const target = await db.one('SELECT * FROM users WHERE id = $1', [id(req)]);
+  if (!target) throw notFound();
+  guardSuper(req, target.role);
+  if (target.id === req.user.id) throw bad('Turn your own 2-step verification off in My account');
+  await db.query("UPDATE users SET totp_enabled = FALSE, totp_secret = NULL, totp_last_step = NULL, recovery_codes = '[]', token_version = token_version + 1, updated_at = now() WHERE id = $1", [target.id]);
+  await audit(req, 'update', 'user', target.id, `Reset 2-step verification for ${target.name}`);
+  res.json({ ok: true });
+});
 adminRoutes.use('/users', users);
 
 /* ---------- activity log ---------- */
@@ -306,4 +361,9 @@ adminRoutes.get('/audit', requireAccess('audit'), async (req, res) => {
 });
 
 adminRoutes.use('/settings', settingsRoutes);
+adminRoutes.use(clientRoutes); // /clients, /quotes, /invoices
+adminRoutes.use('/bookings', bookingAdmin);
+adminRoutes.use('/hiring', hiringRoutes);
+adminRoutes.use('/reviews', reviewRoutes);
+adminRoutes.use(insightsAdmin); // /analytics, /seo
 adminRoutes.use('/marketing', marketingRoutes);

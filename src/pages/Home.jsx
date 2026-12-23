@@ -5,6 +5,7 @@ import Slider, { Dots } from '../components/Slider';
 import Accordion from '../components/Accordion';
 import Icon from '../components/Icon';
 import Proposal from '../components/Proposal';
+import ClientReviews from '../components/ClientReviews';
 import { CardCta, SectionHead, Tile, TrustedRow } from '../components/ui';
 import { COMMITMENTS, INSIGHTS, QUOTES, SERVICES, STORIES, TECH, TECH_TILES, U } from '../data/content';
 
@@ -233,9 +234,10 @@ export default function Home() {
                 <h3 className="mt-4 text-[34px] font-semibold leading-[1.15] tracking-[-1.2px]">Your product could be next.</h3>
                 <p className="mt-4 text-[18px] leading-[28px] text-white/80">Tell us what you are building: a website, mobile app, AI agent or internal tool.</p>
               </div>
-              <Link to="/contact" className="group inline-flex w-fit items-center gap-2 rounded-lg bg-accent px-5 py-3 text-[14px] font-semibold transition-colors duration-200 hover:bg-[#0969c3]">Book a strategy call <Icon name="arrow" className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-[3px]" /></Link>
+              <Link to="/book" className="group inline-flex w-fit items-center gap-2 rounded-lg bg-accent px-5 py-3 text-[14px] font-semibold transition-colors duration-200 hover:bg-[#0969c3]">Book a strategy call <Icon name="arrow" className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-[3px]" /></Link>
             </div>
           </div>
+          <ClientReviews />
         </div>
       </section>
 

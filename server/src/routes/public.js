@@ -59,6 +59,13 @@ publicRoutes.get('/settings', async (_req, res) => {
   res.json({ company: s.company, careers: { open: s.careers.open, intro: s.careers.intro } });
 });
 
+// Privacy, Cookie and Security policy texts edited in the admin (empty = the site's default)
+publicRoutes.get('/legal', async (_req, res) => {
+  const s = await getSettings();
+  cache(res, 300);
+  res.json(s.legal);
+});
+
 /* ---------- forms ---------- */
 const formLimit = limiter(6, 10 * 60 * 1000);
 // a looser cap on the connecting address itself, which for enquiries is Vercel's server

@@ -23,7 +23,7 @@ export async function api(path, { method = 'GET', body, form, raw } = {}) {
   }
   if (raw && r.ok) return r;
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401 && !path.startsWith('/auth/login')) onSignedOut();
+  if (r.status === 401 && !/^\/auth\/(login|2fa)/.test(path)) onSignedOut();
   if (!r.ok) throw new ApiError(r.status, data.error || `Request failed (${r.status})`, data.fields);
   return data;
 }
@@ -33,7 +33,12 @@ export const post = (p, body) => api(p, { method: 'POST', body });
 export const put = (p, body) => api(p, { method: 'PUT', body });
 export const patch = (p, body) => api(p, { method: 'PATCH', body });
 export const del = (p) => api(p, { method: 'DELETE' });
-export const upload = (p, file, name = 'file') => { const f = new FormData(); f.append(name, file); return api(p, { method: 'POST', form: f }); };
+export const upload = (p, file, name = 'file', extra = {}) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(extra)) if (v != null && v !== '') f.append(k, v);
+  f.append(name, file); // after the other fields, so the server reads them first
+  return api(p, { method: 'POST', form: f });
+};
 
 /* Saves a download (CSV, CV) without opening a new tab */
 export async function download(path, fallbackName) {

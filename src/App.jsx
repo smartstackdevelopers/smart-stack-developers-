@@ -17,17 +17,20 @@ const StoryPage = lazy(() => import('./pages/StoryPage'));
 const ArticlePage = lazy(() => import('./pages/ArticlePage'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const JobPage = lazy(() => import('./pages/JobPage'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
+const BookPage = lazy(() => import('./pages/BookPage'));
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 // warm the other pages once the browser is idle, so later clicks feel instant
 const warm = () => {
   import('./pages/About'); import('./pages/HowWeWork'); import('./pages/WhatWeDo'); import('./pages/SuccessStories');
   import('./pages/Insights'); import('./pages/Careers'); import('./pages/Contact'); import('./pages/ServicePage');
-  import('./pages/StoryPage'); import('./pages/ArticlePage');
+  import('./pages/StoryPage'); import('./pages/ArticlePage'); import('./pages/BookPage');
 };
 
 /* On page change: update the head for search engines and sharing, then scroll
    to the top, or to #anchor when present */
+let firstHit = true;
 function ScrollManager() {
   const { pathname, hash, search } = useLocation();
   const first = useRef(true);
@@ -37,6 +40,13 @@ function ScrollManager() {
     // (loaded on demand: the page texts it reads stay out of the first download)
     if (!first.current || !document.querySelector('meta[name="description"]')) import('./seo').then((m) => m.applySeo(m.seoFor(pathname)));
     first.current = false;
+    // count the visit: no cookies, nothing stored in the browser, skipped with Do Not Track / GPC
+    if (import.meta.env.PROD && navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl) {
+      // the referrer belongs to the first page of the visit only
+      const ref = firstHit && document.referrer && !document.referrer.startsWith(location.origin) ? document.referrer : '';
+      firstHit = false;
+      fetch('/api/v1/public/hit', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: pathname, ref }) }).catch(() => {});
+    }
   }, [pathname]);
   useEffect(() => {
     if (hash) {
@@ -77,6 +87,10 @@ function Site() {
           <Route path="/careers" element={<Careers />} />
           <Route path="/careers/:slug" element={<JobPage />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/book" element={<BookPage />} />
+          <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+          <Route path="/cookies" element={<LegalPage kind="cookies" />} />
+          <Route path="/security" element={<LegalPage kind="security" />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>

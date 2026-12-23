@@ -22,6 +22,7 @@ const manifest = JSON.parse(await readFile(join(dist, '.vite', 'manifest.json'),
 const PAGE_SRC = [
   [/^\/$/, null], [/^\/about$/, 'About'], [/^\/how-we-work$/, 'HowWeWork'], [/^\/what-we-do$/, 'WhatWeDo'],
   [/^\/success-stories$/, 'SuccessStories'], [/^\/insights$/, 'Insights'], [/^\/careers$/, 'Careers'], [/^\/contact$/, 'Contact'],
+  [/^\/book$/, 'BookPage'], [/^\/(privacy|cookies|security)$/, 'LegalPage'],
   [/^\/services\//, 'ServicePage'], [/^\/success-stories\//, 'StoryPage'], [/^\/insights\//, 'ArticlePage'], [/^\/careers\//, 'JobPage'], [/.*/, 'NotFound'],
 ];
 const chunkFiles = (src, seen = new Set()) => {

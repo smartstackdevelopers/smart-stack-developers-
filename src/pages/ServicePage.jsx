@@ -31,7 +31,7 @@ export default function ServicePage() {
             <h1 className="enter enter-1 mt-3 mb-6 text-[clamp(2.3rem,4.2vw,3.6rem)] font-semibold leading-[1.06] tracking-[-2px]">{s.t}</h1>
             <p className="enter enter-2 mb-8 max-w-[60ch] text-[19px] leading-[30px] text-white/90">{s.p}</p>
             <div className="enter enter-3 flex flex-wrap gap-3">
-              <Btn to="/contact" arrow>Book a strategy call</Btn>
+              <Btn to="/book" arrow>Book a strategy call</Btn>
               <Btn href="#approach" variant="ghost">How we work</Btn>
             </div>
           </div>

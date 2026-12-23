@@ -3,6 +3,7 @@
 import { CO, INSIGHTS, JOBS, SERVICES, STORIES, U } from './data/content';
 import { SERVICE_DETAILS } from './data/details';
 import BODIES from './data/bodies.json';
+import { LEGAL_PAGES } from './data/legal';
 
 // Absolute site address for canonical links, the sitemap and social cards.
 // On Vercel it follows the production domain, so it moves with the domain.
@@ -58,9 +59,12 @@ const PAGES = {
     'Join the Smart Stack network of senior engineers, designers and marketers. Remote-first project work with a London delivery studio.'],
   '/contact': ['Contact Us: Book a Strategy Call' + brand,
     `Tell us about your project. A senior engineer replies within one business day. Call ${CO.phone} or email ${CO.email}. 86-90 Paul Street, London.`],
+  '/book': ['Book a Free 30-Minute Strategy Call' + brand,
+    'Pick a time that suits you for a free 30-minute call with a senior engineer. Talk through your website, software or AI project, with no obligation.'],
+  ...Object.fromEntries(Object.values(LEGAL_PAGES).map((p) => [p.path, [p.title + brand, p.seo]])),
 };
 
-const NAMES = { '/about': 'About', '/how-we-work': 'How We Work', '/what-we-do': 'What We Do', '/success-stories': 'Success Stories', '/insights': 'Insights', '/careers': 'Careers', '/contact': 'Contact' };
+const NAMES = { '/about': 'About', '/how-we-work': 'How We Work', '/what-we-do': 'What We Do', '/success-stories': 'Success Stories', '/insights': 'Insights', '/careers': 'Careers', '/contact': 'Contact', '/book': 'Book a Call', ...Object.fromEntries(Object.values(LEGAL_PAGES).map((p) => [p.path, p.title])) };
 
 /** Every address that gets its own pre-rendered page. */
 export function allRoutes() {

@@ -177,6 +177,9 @@ export const STATUS_TONE = {
   new: 'blue', contacted: 'violet', qualified: 'teal', proposal: 'amber', won: 'green', lost: 'gray', spam: 'red',
   screening: 'violet', interview: 'teal', offer: 'amber', hired: 'green', rejected: 'gray',
   draft: 'gray', open: 'green', closed: 'red', published: 'green', archived: 'gray', live: 'green', demo: 'blue',
+  sent: 'blue', accepted: 'green', declined: 'red', paid: 'green', void: 'gray', overdue: 'red',
+  confirmed: 'blue', cancelled: 'gray', done: 'green', no_show: 'red', scheduled: 'blue',
+  invited: 'gray', pending: 'amber', approved: 'green', planning: 'violet', in_progress: 'blue', review: 'amber', on_hold: 'gray',
 };
 export const Badge = ({ tone, status, children }) => (
   <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap capitalize ${TONES[tone || STATUS_TONE[status] || 'gray']}`}>{children ?? status}</span>

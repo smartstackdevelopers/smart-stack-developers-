@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { db } from '../db.js';
 import { audit } from '../audit.js';
 import { requireAccess } from '../auth.js';
-import { clean } from '../util.js';
+import { bad, clean } from '../util.js';
 
 const DEFAULTS = {
   company: {
@@ -11,6 +11,16 @@ const DEFAULTS = {
     address: '86-90 Paul Street, London EC2A 4NE, United Kingdom', whatsapp: '', linkedin: '', instagram: '', facebook: '',
   },
   careers: { open: true, intro: 'We hire senior people who like owning outcomes. Remote-first, with a London studio.', notifyEmail: '' },
+  // empty text = the website shows its built-in default for that page
+  legal: { privacy: '', cookies: '', security: '', updated: '' },
+  // quotes and invoices
+  billing: { vatRegistered: false, vatNumber: '', vatRate: 20, paymentDays: 14, quoteDays: 30, bank: '', terms: '' },
+  // strategy calls booked on the website (times are UK time)
+  booking: {
+    open: true, weekdays: ['1', '2', '3', '4', '5'], start: 10, end: 16, minutes: 30, noticeHours: 24, aheadDays: 21, meetingLink: '', notifyEmail: '',
+    // no bookings on these days: England and Wales bank holidays to the end of 2027 (gov.uk), plus any days off the team adds
+    closed: ['2026-12-25', '2026-12-28', '2027-01-01', '2027-03-26', '2027-03-29', '2027-05-03', '2027-05-31', '2027-08-30', '2027-12-27', '2027-12-28'],
+  },
 };
 
 export async function getSettings() {
@@ -26,6 +36,27 @@ const FIELDS = {
     address: { type: 'text', max: 200 }, whatsapp: { type: 'url' }, linkedin: { type: 'url' }, instagram: { type: 'url' }, facebook: { type: 'url' },
   },
   careers: { open: { type: 'bool' }, intro: { type: 'text', max: 400 }, notifyEmail: { type: 'email' } },
+  legal: { privacy: { type: 'long', max: 40000 }, cookies: { type: 'long', max: 40000 }, security: { type: 'long', max: 40000 }, updated: { type: 'date' } },
+  billing: {
+    vatRegistered: { type: 'bool' }, vatNumber: { type: 'text', max: 30 }, vatRate: { type: 'int', min: 0, max: 30, default: 20 },
+    paymentDays: { type: 'int', min: 0, max: 120, default: 14 }, quoteDays: { type: 'int', min: 1, max: 365, default: 30 },
+    bank: { type: 'long', max: 600 }, terms: { type: 'long', max: 2000 },
+  },
+  booking: {
+    open: { type: 'bool' }, weekdays: { type: 'list', maxItems: 7, itemMax: 1 }, start: { type: 'int', min: 0, max: 23, default: 10 }, end: { type: 'int', min: 1, max: 24, default: 16 },
+    minutes: { type: 'int', min: 15, max: 120, default: 30 }, noticeHours: { type: 'int', min: 0, max: 336, default: 24 }, aheadDays: { type: 'int', min: 1, max: 90, default: 21 },
+    meetingLink: { type: 'url' }, notifyEmail: { type: 'email' }, closed: { type: 'list', maxItems: 120, itemMax: 10 },
+  },
+};
+// extra checks a group needs beyond the field types
+const CHECKS = {
+  booking: (v) => {
+    if (v.weekdays.some((d) => !/^[1-7]$/.test(d))) return { weekdays: 'Pick days of the week' };
+    if (v.end <= v.start) return { end: 'Must be later than the start hour' };
+    if (v.closed.some((d) => !/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d)))) return { closed: 'One date per line, like 2027-12-24' };
+    v.closed = [...new Set(v.closed)].sort();
+    return null;
+  },
 };
 
 export const settingsRoutes = Router();
@@ -37,6 +68,8 @@ settingsRoutes.put('/:key', async (req, res) => {
   const { key } = req.params;
   if (!FIELDS[key]) return res.status(404).json({ error: 'Unknown settings group' });
   const value = clean(req.body, FIELDS[key]);
+  const problem = CHECKS[key]?.(value);
+  if (problem) throw bad('Please check the highlighted fields.', problem);
   await db.query('INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [key, JSON.stringify(value)]);
   await audit(req, 'update', 'settings', key, `Updated ${key} settings`);
   res.json(await getSettings());

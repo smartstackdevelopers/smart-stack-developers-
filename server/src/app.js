@@ -6,6 +6,9 @@ import { config } from './config.js';
 import { authRoutes, csrfGuard } from './auth.js';
 import { adminRoutes } from './routes/admin.js';
 import { mediaRoutes, publicRoutes } from './routes/public.js';
+import { bookingPublic } from './routes/booking.js';
+import { docRoutes } from './routes/docs.js';
+import { insightsPublic } from './routes/insights.js';
 import { HttpError } from './util.js';
 
 export function createApp() {
@@ -18,7 +21,7 @@ export function createApp() {
 
   const api = express.Router();
   api.get('/health', (_req, res) => res.json({ ok: true }));
-  api.use('/public', publicRoutes);
+  api.use('/public', publicRoutes, bookingPublic, insightsPublic, docRoutes);
   api.use('/media', mediaRoutes);
   api.use('/admin', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, csrfGuard);
   api.use('/admin/auth', authRoutes);

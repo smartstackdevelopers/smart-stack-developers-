@@ -56,7 +56,7 @@ export default function About() {
         <div className="wrap">
           <h1 className="text-[clamp(2.4rem,4.4vw,3.75rem)] font-semibold leading-none tracking-[-2px]"><TypeLines lines={['We Help Businesses', 'Grow and Get Found']} colors={['', 'text-hl']} /></h1>
           <p className="enter enter-2 mt-6 max-w-[56ch] text-[20px] leading-8">Smart Stack Developers builds websites, SEO, marketing, AI and software for businesses worldwide, from our studio in London.</p>
-          <div className="enter enter-3 mt-10 flex flex-wrap gap-3"><Btn to="/contact" className="py-[14px]! px-6!">Book a strategy call</Btn><Btn to="/what-we-do" variant="ghost" className="py-[14px]! px-6!">View services</Btn></div>
+          <div className="enter enter-3 mt-10 flex flex-wrap gap-3"><Btn to="/book" className="py-[14px]! px-6!">Book a strategy call</Btn><Btn to="/what-we-do" variant="ghost" className="py-[14px]! px-6!">View services</Btn></div>
         </div>
       </section>
 

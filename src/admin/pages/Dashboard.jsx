@@ -56,6 +56,14 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title={`${hello}, ${user.name.split(' ')[0]}`} sub="Here is what is happening across the website." />
+      {((showSales && (k.followDue || k.callsSoon)) || (showHiring && k.interviewsSoon) || !user.twoFactor) && (
+        <div className="mb-5 flex flex-wrap gap-2 text-[13px] font-semibold">
+          {showSales && k.followDue > 0 && <Link to="/admin/enquiries?due=1" className="rounded-full bg-[#fde9e7] px-3.5 py-1.5 text-[#b0352a] hover:underline">{k.followDue} follow-up{k.followDue > 1 ? 's' : ''} due today</Link>}
+          {showSales && k.callsSoon > 0 && <Link to="/admin/bookings" className="rounded-full bg-[#e6f1fc] px-3.5 py-1.5 text-[#0a5fb0] hover:underline">{k.callsSoon} call{k.callsSoon > 1 ? 's' : ''} booked this week</Link>}
+          {showHiring && k.interviewsSoon > 0 && <Link to="/admin/interviews" className="rounded-full bg-[#e1f5f4] px-3.5 py-1.5 text-[#0d766e] hover:underline">{k.interviewsSoon} interview{k.interviewsSoon > 1 ? 's' : ''} this week</Link>}
+          {!user.twoFactor && <Link to="/admin/profile" className="rounded-full bg-[#fff3dc] px-3.5 py-1.5 text-[#8a5a00] hover:underline">Turn on 2-step verification</Link>}
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {showSales && <Kpi icon="msg" label="New enquiries" value={k.enqNew} sub={`${k.enq30} in the last 30 days`} to="/admin/enquiries" />}

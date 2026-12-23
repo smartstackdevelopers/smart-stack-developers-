@@ -46,7 +46,7 @@ export default function Footer() {
                 <ul className="font-sans text-[14.5px] leading-[19px]">
                   <li><a href={`mailto:${CO.email}`} className="block py-[5px] underline-offset-2 hover:underline">{CO.email}</a></li>
                   <li><a href={`tel:${CO.tel}`} className="block py-[5px] underline-offset-2 hover:underline">{CO.phone}</a></li>
-                  <li><Link to="/contact" className="block py-[5px] underline-offset-2 hover:underline">Book a strategy call</Link></li>
+                  <li><Link to="/book" className="block py-[5px] underline-offset-2 hover:underline">Book a strategy call</Link></li>
                   <li><a href={CO.whatsapp} target="_blank" rel="noopener noreferrer" className="block py-[5px] underline-offset-2 hover:underline">WhatsApp community</a></li>
                 </ul>
               </div>
@@ -85,7 +85,7 @@ export default function Footer() {
             <a href={CO.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 rounded-full border-[1.33px] border-white/80 px-4 py-2 text-[14px] font-semibold transition-colors hover:bg-white hover:text-foot"><Icon name="msg" className="h-4 w-4" />Join our WhatsApp community</a>
           </div>
           <div className="mt-5 flex flex-wrap justify-between gap-3 border-t-[0.67px] border-[#586572] pt-2.5 text-[15.4px]">
-            <nav className="flex gap-3 text-[14px]"><a href="#" className="underline-offset-2 hover:underline">Privacy Policy</a><span className="text-white/50">|</span><a href="#" className="underline-offset-2 hover:underline">Security Policy</a><span className="text-white/50">|</span><a href="#" className="underline-offset-2 hover:underline">Cookie Policy</a></nav>
+            <nav className="flex gap-3 text-[14px]"><Link to="/privacy" className="underline-offset-2 hover:underline">Privacy Policy</Link><span className="text-white/50">|</span><Link to="/security" className="underline-offset-2 hover:underline">Security Policy</Link><span className="text-white/50">|</span><Link to="/cookies" className="underline-offset-2 hover:underline">Cookie Policy</Link></nav>
             <span>© {new Date().getFullYear()} {CO.legal} · {CO.number} · England &amp; Wales</span>
           </div>
         </div>

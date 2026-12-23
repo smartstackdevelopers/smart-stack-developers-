@@ -32,7 +32,7 @@ export default function SuccessStories() {
           <div>
             <h1 className="text-[clamp(2.4rem,4.4vw,3.75rem)] font-semibold leading-[1.2] tracking-[-2px]"><TypeLines lines={['Client Work', 'and Product Demos']} colors={['', 'text-hl']} /></h1>
             <p className="enter enter-2 mt-6 max-w-[54ch] text-[20px] leading-8">Live client websites in production, plus AI agents, mobile apps and operational tools built for real business scenarios.</p>
-            <div className="enter enter-3 mt-12 flex flex-wrap gap-3"><Btn to="/contact" size="lg">Book a strategy call</Btn><Btn href="#filters" variant="ghost" size="lg">Find work in your sector</Btn></div>
+            <div className="enter enter-3 mt-12 flex flex-wrap gap-3"><Btn to="/book" size="lg">Book a strategy call</Btn><Btn href="#filters" variant="ghost" size="lg">Find work in your sector</Btn></div>
           </div>
           <div className="enter enter-4 relative hidden h-[560px] lg:block" aria-hidden="true">
             {COLLAGE.map(([img, t, tag, pos]) => (

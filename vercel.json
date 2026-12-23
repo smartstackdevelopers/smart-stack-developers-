@@ -10,8 +10,7 @@
     { "source": "/work", "destination": "/success-stories", "permanent": true },
     { "source": "/blog", "destination": "/insights", "permanent": true },
     { "source": "/blog/:slug", "destination": "/insights/:slug", "permanent": true },
-    { "source": "/enroll", "destination": "/careers", "permanent": true },
-    { "source": "/book", "destination": "/contact", "permanent": true }
+    { "source": "/enroll", "destination": "/careers", "permanent": true }
   ],
   "rewrites": [
     {
@@ -19,6 +18,12 @@
       "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/:path*",
       "env": ["SS_PROXY_KEY"]
     },
+    { "source": "/q/:path*", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/q/:path*", "env": ["SS_PROXY_KEY"] },
+    { "source": "/invoice/:path*", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/invoice/:path*", "env": ["SS_PROXY_KEY"] },
+    { "source": "/offer/:path*", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/offer/:path*", "env": ["SS_PROXY_KEY"] },
+    { "source": "/review/:path*", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/review/:path*", "env": ["SS_PROXY_KEY"] },
+    { "source": "/portal/:path*", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/portal/:path*", "env": ["SS_PROXY_KEY"] },
+    { "source": "/b/:path*", "destination": "https://srv2246269.hstgr.cloud:8443/k/$SS_PROXY_KEY/api/v1/public/b/:path*", "env": ["SS_PROXY_KEY"] },
     { "source": "/admin", "destination": "/_app" },
     { "source": "/admin/:path*", "destination": "/_app" },
     { "source": "/insights/:slug", "destination": "/_app" },

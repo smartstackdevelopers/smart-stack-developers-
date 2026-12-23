@@ -25,7 +25,9 @@ try {
   // full project details (challenge, solution, results, gallery) for the project pages
   const full = await Promise.all(projects.map((p) => get(`/public/projects/${encodeURIComponent(p.slug)}`)));
   const jobsFull = await Promise.all(jobs.map((j) => get(`/public/jobs/${encodeURIComponent(j.slug)}`)));
-  await writeFile(new URL('snapshot.json', dir), `${JSON.stringify({ posts, projects: full, jobs: jobsFull, settings }, null, 1)}\n`);
+  // the policy texts edited in the admin (older APIs without them: the site's defaults are used)
+  const legal = await get('/public/legal').catch(() => ({}));
+  await writeFile(new URL('snapshot.json', dir), `${JSON.stringify({ posts, projects: full, jobs: jobsFull, settings, legal }, null, 1)}\n`);
   await writeFile(new URL('bodies.json', dir), `${JSON.stringify(bodies)}\n`);
   console.log(`content from ${API}: ${posts.length} guides, ${projects.length} projects, ${jobs.length} jobs`);
 } catch (e) {
