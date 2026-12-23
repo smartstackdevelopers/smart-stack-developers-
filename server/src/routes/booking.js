@@ -10,6 +10,7 @@ import { bad, clean, clientIp, HttpError, limiter, notFound, page } from '../uti
 import { dateTime } from '../pages.js';
 import { getSettings } from './settings.js';
 import { token } from './clients.js';
+import { waNumber } from '../whatsapp.js';
 
 const TZ = 'Europe/London';
 // how far London is ahead of UTC at a moment, in ms (0 in winter, 1 hour in summer)
@@ -80,6 +81,7 @@ bookingPublic.post('/bookings', async (req, res) => {
   const d = clean(req.body, {
     name: { type: 'text', min: 2, max: 100, required: true }, email: { type: 'email', required: true }, company: { type: 'text', max: 120 },
     phone: { type: 'text', max: 40 }, topic: { type: 'long', max: 1000 }, start: { type: 'text', max: 40, required: true },
+    wa_reminder: { type: 'bool' },
   });
   if (!emailLimit(d.email)) throw new HttpError(429, 'You already have bookings with us. Please email us to change them.');
   const at = new Date(d.start).getTime();
@@ -87,8 +89,8 @@ bookingPublic.post('/bookings', async (req, res) => {
   if (!Number.isFinite(at) || !valid) throw new HttpError(409, 'That time is no longer free. Please pick another.');
   let b;
   try {
-    b = await db.one('INSERT INTO bookings (name, email, company, phone, topic, starts_at, minutes, token, ip) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
-      [d.name, d.email, d.company, d.phone, d.topic, new Date(at), s.booking.minutes, token(), clientIp(req)]);
+    b = await db.one('INSERT INTO bookings (name, email, company, phone, topic, starts_at, minutes, token, ip, wa_reminder) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *',
+      [d.name, d.email, d.company, d.phone, d.topic, new Date(at), s.booking.minutes, token(), clientIp(req), d.wa_reminder && !!waNumber(d.phone)]);
   } catch (e) {
     if (e.code === '23505') throw new HttpError(409, 'Someone booked that time a moment ago. Please pick another.');
     throw e;
@@ -126,8 +128,18 @@ bookingAdmin.get('/', async (req, res) => {
   const { page: p, size, offset } = page(req.query);
   const when = req.query.when === 'past' ? 'starts_at < now() ORDER BY starts_at DESC' : "starts_at >= now() - interval '1 hour' ORDER BY starts_at";
   const total = Number((await db.one(`SELECT count(*)::int AS n FROM bookings WHERE ${when.split(' ORDER')[0]}`)).n);
-  const rows = await db.rows(`SELECT id, name, email, company, phone, topic, starts_at, minutes, status, enquiry_id, created_at FROM bookings WHERE ${when} LIMIT $1 OFFSET $2`, [size, offset]);
+  const rows = await db.rows(`SELECT id, name, email, company, phone, topic, starts_at, minutes, status, enquiry_id, created_at, wa_reminder, reminded_at, wa_reminded_at FROM bookings WHERE ${when} LIMIT $1 OFFSET $2`, [size, offset]);
   res.json({ rows, total, page: p, size });
+});
+// the team sent the WhatsApp reminder the visitor asked for (WhatsApp opened in their browser)
+bookingAdmin.post('/:id/wa-reminded', async (req, res) => {
+  const d = clean(req.body, { body: { type: 'long', min: 1, max: 4000, required: true } });
+  const b = await db.one('SELECT * FROM bookings WHERE id = $1', [Number(req.params.id) || 0]);
+  if (!b) throw notFound();
+  const phone = waNumber(b.phone);
+  if (!b.wa_reminder || !phone) throw bad('This visitor did not ask for a WhatsApp reminder');
+  await db.query("INSERT INTO wa_messages (kind, booking_id, phone, body, user_id) VALUES ('reminder', $1, $2, $3, $4)", [b.id, phone, d.body, req.user.id]);
+  res.json(await db.one('UPDATE bookings SET wa_reminded_at = now() WHERE id = $1 RETURNING id, wa_reminded_at', [b.id]));
 });
 bookingAdmin.patch('/:id', async (req, res) => {
   const d = clean(req.body, { status: { type: 'enum', values: ['confirmed', 'cancelled', 'done', 'no_show'], required: true } });

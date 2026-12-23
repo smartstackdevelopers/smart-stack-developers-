@@ -29,7 +29,7 @@ export default function CostCalculator() {
   const [p, setP] = useState(null);
   const [failed, setFailed] = useState(false);
   const [a, setA] = useState({ type: '', size: 's', extras: [], design: 'standard', rush: false });
-  const [f, setF] = useState({ name: '', email: '', company: '', phone: '', notes: '', updates: false, website: '' });
+  const [f, setF] = useState({ name: '', email: '', company: '', phone: '', notes: '', updates: false, whatsapp: false, website: '' });
   const [err, setErr] = useState({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
@@ -51,6 +51,7 @@ export default function CostCalculator() {
     const bad = {};
     if (f.name.trim().length < 2) bad.name = 'Please add your name';
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(f.email.trim())) bad.email = 'Please add a valid email';
+    if (f.whatsapp && f.phone.replace(/\D/g, '').length < 10) bad.phone = 'Add your number with the country code';
     setErr(bad);
     if (Object.keys(bad).length || !est) return;
     setBusy(true);
@@ -173,6 +174,8 @@ export default function CostCalculator() {
                 <label className="grid gap-1 font-body text-[13px] font-semibold text-heading">Company<input className={FIELD} value={f.company} onChange={set('company')} autoComplete="organization" maxLength={120} /></label>
                 <label className="grid gap-1 font-body text-[13px] font-semibold text-heading">Anything we should know?<textarea className={`${FIELD} h-auto py-2.5`} rows={3} value={f.notes} onChange={set('notes')} maxLength={2000} /></label>
                 <label className="flex items-start gap-2.5 font-body text-[13px] text-[#3d4f63]"><input type="checkbox" checked={f.updates} onChange={set('updates')} className="mt-0.5 h-4 w-4 accent-[#0a76db]" />Also send me occasional guides (you can unsubscribe any time)</label>
+                <label className="flex items-start gap-2.5 font-body text-[13px] text-[#3d4f63]"><input type="checkbox" checked={f.whatsapp} onChange={set('whatsapp')} className="mt-0.5 h-4 w-4 accent-[#0a76db]" />Also send me updates on WhatsApp (reply STOP any time)</label>
+                {f.whatsapp && <label className="grid gap-1 font-body text-[13px] font-semibold text-heading">WhatsApp number *<input className={FIELD} type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" maxLength={40} placeholder="+44 7700 900123" aria-invalid={!!err.phone} />{err.phone && <span className="font-normal text-[#c0392b]">{err.phone}</span>}</label>}
                 <input type="text" name="website" tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} className="hidden" aria-hidden="true" />
                 {err.form && <p role="alert" className="rounded-lg bg-[#fde9e7] px-3 py-2 font-body text-[13px] text-[#b0352a]">{err.form}</p>}
                 <button type="submit" disabled={busy} className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 font-semibold text-white transition-colors hover:bg-accent-d disabled:opacity-60">{busy ? 'Sending…' : 'Email me the estimate'}<Icon name="arrow" className="h-4 w-4" /></button>

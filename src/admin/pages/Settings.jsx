@@ -197,6 +197,7 @@ export default function Settings() {
           {(f, set, e) => (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2"><Toggle label="Taking bookings" hint="Switch off to hide all times (the page then points to the contact form)" checked={f.open} onChange={set('open')} /></div>
+              <div className="sm:col-span-2"><Toggle label="Email a reminder an hour before" hint="Sent automatically to the visitor. People who ask for a WhatsApp reminder get a button for it in Bookings." checked={f.remindEmail} onChange={set('remindEmail')} /></div>
               <fieldset className="sm:col-span-2">
                 <legend className="mb-1.5 text-[13px] font-semibold text-[#1d2b3f]">Days</legend>
                 <div className="flex flex-wrap gap-1.5">

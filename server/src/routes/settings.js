@@ -18,7 +18,7 @@ const DEFAULTS = {
   billing: { vatRegistered: false, vatNumber: '', vatRate: 20, paymentDays: 14, quoteDays: 30, bank: '', terms: '' },
   // strategy calls booked on the website (times are UK time)
   booking: {
-    open: true, weekdays: ['1', '2', '3', '4', '5'], start: 10, end: 16, minutes: 30, noticeHours: 24, aheadDays: 21, meetingLink: '', notifyEmail: '',
+    open: true, weekdays: ['1', '2', '3', '4', '5'], start: 10, end: 16, minutes: 30, noticeHours: 24, aheadDays: 21, meetingLink: '', notifyEmail: '', remindEmail: true,
     // no bookings on these days: England and Wales bank holidays to the end of 2027 (gov.uk), plus any days off the team adds
     closed: ['2026-12-25', '2026-12-28', '2027-01-01', '2027-03-26', '2027-03-29', '2027-05-03', '2027-05-31', '2027-08-30', '2027-12-27', '2027-12-28'],
   },
@@ -50,7 +50,7 @@ const FIELDS = {
   booking: {
     open: { type: 'bool' }, weekdays: { type: 'list', maxItems: 7, itemMax: 1 }, start: { type: 'int', min: 0, max: 23, default: 10 }, end: { type: 'int', min: 1, max: 24, default: 16 },
     minutes: { type: 'int', min: 15, max: 120, default: 30 }, noticeHours: { type: 'int', min: 0, max: 336, default: 24 }, aheadDays: { type: 'int', min: 1, max: 90, default: 21 },
-    meetingLink: { type: 'url' }, notifyEmail: { type: 'email' }, closed: { type: 'list', maxItems: 120, itemMax: 10 },
+    meetingLink: { type: 'url' }, notifyEmail: { type: 'email' }, closed: { type: 'list', maxItems: 120, itemMax: 10 }, remindEmail: { type: 'bool' },
   },
   calculator: {
     open: { type: 'bool' },

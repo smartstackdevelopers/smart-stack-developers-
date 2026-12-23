@@ -31,6 +31,7 @@ Smart Stack Developers Ltd ("we", "us") is a company registered in England and W
 - Strategy call bookings: your name, email, company, phone, the topic and the time you chose. We use them to hold the call. Lawful basis: steps you asked for before a possible contract.
 - Job applications: your name, contact details, location, the links you add, your CV and your note. We use them only to assess your application. Lawful basis: steps you asked for before a possible contract, and our legitimate interest in hiring.
 - Newsletter: your email, your name if you give it, when you confirmed, which emails we sent you and which links in them you opened. Lawful basis: your consent, given by pressing the confirm link. You can withdraw it at any time with the unsubscribe link in every email.
+- WhatsApp updates and call reminders: if you tick the WhatsApp box on a form, we keep your phone number, your name, when and how you agreed, and which messages we sent you. A member of our team sends each message by hand through WhatsApp (run by Meta). A call reminder is sent only for that call. Lawful basis: your consent. Reply STOP, or tell us, and we stop at once.
 - Business contacts: when we write to businesses we have a real reason to contact, we keep a work email, a name, the company and its website. Lawful basis: our legitimate interest in telling businesses about our services. Every email has a one-click unsubscribe link and we stop at once.
 - Clients: contact and billing details, quotes, invoices, project updates and files we share with you. Lawful basis: our contract with you, and our legal duty to keep accounting records.
 - Reviews: your name, role, company, rating and words, only if you send a review and agree that we may show it. Lawful basis: your consent.
@@ -51,6 +52,7 @@ Where a provider handles data outside the UK, we rely on UK adequacy regulations
 ## How long we keep it
 - Enquiries and bookings: up to 24 months after our last contact, unless you become a client.
 - Job applications: up to 12 months after the role is filled, unless you ask us to delete them sooner.
+- WhatsApp: until you say stop. We then keep your number marked "stopped", so we never message you again.
 - Newsletter and business contacts: until you unsubscribe. We then keep only your email address on a "do not contact" list, so we never write to you again.
 - Client records: 6 years after the end of the financial year they relate to, as UK accounting law requires.
 - Visit statistics: daily totals only. The visitor codes are deleted after two days.

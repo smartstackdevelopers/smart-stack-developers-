@@ -46,7 +46,7 @@ export default function Proposal() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: v('name'), email: v('email'), cc: v('cc'), phone: v('phone'), service: v('service'), budget: v('budget'),
-          message: msg.trim(), nda: f.get('nda') === 'on', website: v('website'), page: pathname, t: Date.now() - openedAt.current, visit: visit(),
+          message: msg.trim(), nda: f.get('nda') === 'on', whatsapp: f.get('whatsapp') === 'on', website: v('website'), page: pathname, t: Date.now() - openedAt.current, visit: visit(),
         }),
       });
       const data = await r.json().catch(() => ({}));
@@ -118,6 +118,7 @@ export default function Proposal() {
                   <button type="button" key={c} onClick={() => setMsg((m) => (m ? m + ', ' : '') + c)} className="rounded-full border border-field bg-white px-3 py-1.5 font-body text-[13px] text-heading transition-colors duration-150 hover:border-accent hover:text-accent">+ {c}</button>
                 ))}
               </div>
+              <label className="mb-4 flex items-start gap-2 font-body text-[14px] leading-5 text-heading"><input type="checkbox" name="whatsapp" className="mt-0.5 h-4 w-4 shrink-0 accent-accent" /> Also send me occasional updates on WhatsApp (reply STOP any time)</label>
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <label className="flex items-center gap-2 font-body text-[14px] text-heading"><input type="checkbox" name="nda" className="h-4 w-4 accent-accent" /> Request NDA</label>
                 <button type="submit" disabled={status === 'sending'} className="inline-flex items-center gap-2.5 rounded-[10px] bg-accent px-[30px] py-3 font-body text-[18px] text-white transition-[background-color] duration-200 hover:bg-[#0965bc] disabled:cursor-wait disabled:opacity-80">

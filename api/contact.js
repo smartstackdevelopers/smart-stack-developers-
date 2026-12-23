@@ -116,6 +116,7 @@ export default async function handler(req, res) {
     message: text(body.message, 5000),
     nda: body.nda === true,
     page: line(body.page, 200),
+    whatsapp: body.whatsapp === true, // a separate, unticked box: agreeing to WhatsApp updates
   };
 
   const fields = {};

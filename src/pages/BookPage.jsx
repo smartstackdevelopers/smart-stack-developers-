@@ -24,7 +24,7 @@ export default function BookPage() {
   const [state, setState] = useState({ loading: true });
   const [day, setDay] = useState('');
   const [slot, setSlot] = useState(null);
-  const [f, setF] = useState({ name: '', email: '', company: '', phone: '', topic: '', website: '' });
+  const [f, setF] = useState({ name: '', email: '', company: '', phone: '', topic: '', website: '', wa_reminder: false });
   const [err, setErr] = useState({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
@@ -46,6 +46,7 @@ export default function BookPage() {
     const bad = {};
     if (f.name.trim().length < 2) bad.name = 'Please add your name';
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(f.email.trim())) bad.email = 'Please add a valid email';
+    if (f.wa_reminder && f.phone.replace(/\D/g, '').length < 10) bad.phone = 'Add your WhatsApp number with the country code';
     setErr(bad);
     if (Object.keys(bad).length || !slot) return;
     setBusy(true);
@@ -123,7 +124,8 @@ export default function BookPage() {
                     <label className="grid gap-1.5 font-body text-[14px] font-semibold text-heading">Name *<input className={FIELD} value={f.name} onChange={set('name')} autoComplete="name" aria-invalid={!!err.name} maxLength={100} />{err.name && <span className="text-[13px] font-normal text-[#c0392b]">{err.name}</span>}</label>
                     <label className="grid gap-1.5 font-body text-[14px] font-semibold text-heading">Work email *<input className={FIELD} type="email" value={f.email} onChange={set('email')} autoComplete="email" aria-invalid={!!err.email} />{err.email && <span className="text-[13px] font-normal text-[#c0392b]">{err.email}</span>}</label>
                     <label className="grid gap-1.5 font-body text-[14px] font-semibold text-heading">Company<input className={FIELD} value={f.company} onChange={set('company')} autoComplete="organization" maxLength={120} /></label>
-                    <label className="grid gap-1.5 font-body text-[14px] font-semibold text-heading">Phone<input className={FIELD} type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" maxLength={40} /></label>
+                    <label className="grid gap-1.5 font-body text-[14px] font-semibold text-heading">Phone{f.wa_reminder ? ' *' : ''}<input className={FIELD} type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" maxLength={40} placeholder="+44 7700 900123" aria-invalid={!!err.phone} />{err.phone && <span className="text-[13px] font-normal text-[#c0392b]">{err.phone}</span>}</label>
+                    <label className="flex items-start gap-2.5 font-body text-[14px] text-[#3d4f63] sm:col-span-2"><input type="checkbox" checked={f.wa_reminder} onChange={(e) => setF({ ...f, wa_reminder: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[#0a76db]" />Send me a WhatsApp reminder before the call (only this reminder, nothing else)</label>
                     <label className="grid gap-1.5 font-body text-[14px] font-semibold text-heading sm:col-span-2">What would you like to talk about?<textarea className={`${FIELD} h-auto py-3`} rows={4} value={f.topic} onChange={set('topic')} maxLength={1000} placeholder="A sentence or two is plenty" /></label>
                     <input type="text" name="website" tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} className="hidden" aria-hidden="true" />
                     {err.form && <p role="alert" className="rounded-lg bg-[#fde9e7] px-4 py-3 font-body text-[14px] text-[#b0352a] sm:col-span-2">{err.form}</p>}

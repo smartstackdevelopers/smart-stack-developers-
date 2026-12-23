@@ -14,6 +14,7 @@ import { crudRoutes } from './crud.js';
 import { getSettings } from './settings.js';
 import { token } from './clients.js';
 import { requestSubscription } from './public.js';
+import { waOptIn } from '../whatsapp.js';
 
 const okToken = (t) => /^[a-f0-9]{36}$/.test(String(t));
 const form = express.urlencoded({ extended: false, limit: '4kb' });
@@ -41,7 +42,7 @@ growthPublic.post('/estimates', async (req, res) => {
   if (!s.calculator.open) throw new HttpError(409, 'The calculator is closed right now. Please use the contact form.');
   const d = clean(req.body, {
     name: { type: 'text', max: 100, required: true, min: 2 }, email: { type: 'email', required: true },
-    company: { type: 'text', max: 120 }, phone: { type: 'text', max: 40 }, notes: { type: 'long', max: 2000 }, updates: { type: 'bool' },
+    company: { type: 'text', max: 120 }, phone: { type: 'text', max: 40 }, notes: { type: 'long', max: 2000 }, updates: { type: 'bool' }, whatsapp: { type: 'bool' },
   });
   const e = estimate(req.body?.answers, s.calculator);
   if (!e) throw bad('Choose what you would like to build', { type: 'Choose one' });
@@ -70,6 +71,7 @@ growthPublic.post('/estimates', async (req, res) => {
     text: `${d.name} (${d.email}${d.company ? `, ${d.company}` : ''}) used the calculator.\n\n${message}\n\nSource: ${src.source}\nEstimate: ${url}\nEnquiry: ${config.siteUrl}/admin/enquiries\n`,
   });
   if (d.updates) requestSubscription({ email: d.email, name: d.name, page: '/cost-calculator', ip }).catch(() => {});
+  if (d.whatsapp) await waOptIn({ phone: d.phone, name: d.name, email: d.email, company: d.company, consent: 'Ticked "send me updates on WhatsApp" on the cost calculator' }).catch(() => null);
   res.status(201).json({ ok: true, url, low: e.low, high: e.high, weeksLow: e.weeksLow, weeksHigh: e.weeksHigh, emailed });
 });
 

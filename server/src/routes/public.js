@@ -12,6 +12,7 @@ import { config } from '../config.js';
 import { linkSig, sendMail } from '../mailer.js';
 import { enrollWelcome } from '../campaigns.js';
 import { leadSource } from '../leads.js';
+import { waOptIn } from '../whatsapp.js';
 
 export const publicRoutes = Router();
 
@@ -88,12 +89,15 @@ publicRoutes.post('/enquiries', async (req, res) => {
     message: { type: 'long', max: 5000, required: true, min: 5 },
     nda: { type: 'bool' },
     page: { type: 'text', max: 200 },
+    whatsapp: { type: 'bool' },
   });
   const src = await leadSource(req.body);
   const r = await db.one(
     'INSERT INTO enquiries (name, email, phone, service, budget, message, nda, page, ip, source, utm, referred_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
     [d.name, d.email, d.phone, d.service, d.budget, d.message, d.nda, d.page, ip, src.source, JSON.stringify(src.utm), src.referredBy],
   );
+  // a separate box on the form: agreeing to WhatsApp updates (never implied by sending an enquiry)
+  if (d.whatsapp) await waOptIn({ phone: d.phone, name: d.name, email: d.email, consent: 'Ticked "send me updates on WhatsApp" on the website contact form' }).catch(() => null);
   res.status(201).json({ ok: true, id: r.id });
 });
 
