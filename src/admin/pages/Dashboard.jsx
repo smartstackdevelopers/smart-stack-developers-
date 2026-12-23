@@ -21,6 +21,25 @@ function Kpi({ icon, label, value, sub, to }) {
   return to ? <Link to={to} className="block">{inner}</Link> : inner;
 }
 
+// email marketing at a glance, for people who run campaigns
+function Marketing() {
+  const { data: m } = useLoad('/marketing/stats');
+  if (!m) return null;
+  return (
+    <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="grid content-start gap-4 sm:grid-cols-2 xl:col-span-2">
+        <Kpi icon="mail" label="Campaign emails, 7 days" value={m.sent7} sub={`${m.subscribed} contacts can be emailed`} to="/admin/campaigns" />
+        <Kpi icon="arrow" label="Clicked a link, 7 days" value={m.clicked7} sub={m.sent7 ? `${Math.round((m.clicked7 / m.sent7) * 100)}% of emails sent` : 'People who opened a link'} to="/admin/campaigns" />
+        <Kpi icon="msg" label="Replied, 7 days" value={m.replied7} sub="Marked as replied by the team" to="/admin/campaigns" />
+        <Kpi icon="users" label="Newsletter sign-ups, 30 days" value={m.signups30} sub={`${m.newsletter} on the newsletter${m.pending ? ` · ${m.pending} waiting to confirm` : ''}`} to="/admin/contacts" />
+      </div>
+      <Card title="Campaign emails, last 14 days">
+        <BarChart data={m.days.map((x) => ({ ...x, n: x.sent }))} color="#0d3f8a" label="Campaign emails sent per day over the last 14 days" />
+      </Card>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
   const { data: d, error, loading, reload } = useLoad('/dashboard');
@@ -68,6 +87,8 @@ export default function Dashboard() {
           </Card>
         )}
       </div>
+
+      {can(user, 'marketing') && <Marketing />}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         {showSales && (

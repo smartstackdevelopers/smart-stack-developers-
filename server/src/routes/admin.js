@@ -11,7 +11,7 @@ import { CV_DIR, IMAGE_DIR, imageUpload, removeFile, saveImage } from '../upload
 import { bad, clean, HttpError, notFound, page } from '../util.js';
 import { crudRoutes } from './crud.js';
 import { settingsRoutes } from './settings.js';
-import { marketingRoutes } from './marketing.js';
+import { marketingRoutes, newsletterDraft } from './marketing.js';
 
 export const adminRoutes = Router();
 adminRoutes.use(requireAuth);
@@ -202,6 +202,8 @@ adminRoutes.use('/posts', requireAccess('posts'), crudRoutes({
   table: 'posts', entity: 'post', fields: POST_FIELDS, search: ['title', 'topic', 'excerpt'],
   order: 'coalesce(published_at, created_at::date) DESC, id DESC',
   publishCol: 'published_at', publishWhen: (d) => d.status === 'published',
+  // a new guide goes live: prepare (never send) a newsletter draft for confirmed subscribers
+  onPublish: (post, req) => newsletterDraft(post, req),
 }));
 adminRoutes.use('/projects', requireAccess('projects'), crudRoutes({
   table: 'projects', entity: 'project', fields: PROJECT_FIELDS, search: ['title', 'industry', 'summary'], order: 'sort ASC, id ASC',

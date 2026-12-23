@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon';
 import Logo from './Logo';
+import NewsletterSignup from './NewsletterSignup';
 import TechLogo, { brandColor, FOOTER_STACK } from './TechLogo';
 import { CO, SERVICES } from '../data/content';
 
@@ -29,6 +30,7 @@ export default function Footer() {
             <div>
               <Link to="/" aria-label="Smart Stack Developers home"><Logo size="lg" /></Link>
               <p className="mt-7 font-sans text-[clamp(1.9rem,3.15vw,2.67rem)] font-normal leading-[1.3] tracking-[-2px] text-white">If You Have an <b className="font-bold text-hl">Idea</b>,<br />We Can <b className="font-bold text-hl">Stack</b> It Up</p>
+              <NewsletterSignup />
             </div>
             <nav className="grid grid-cols-2 gap-x-14 gap-y-8 sm:grid-cols-3">
               {COLS.map(([h, links]) => (

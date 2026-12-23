@@ -4,9 +4,10 @@ import { randomBytes } from 'node:crypto';
 import { db } from '../db.js';
 import { audit } from '../audit.js';
 import { requireAccess } from '../auth.js';
-import { audienceCount, firstOfAudience, queueCampaign, sentToday } from '../campaigns.js';
-import { buildEmail, getMailSettings, MAIL_DEFAULTS, publicMailSettings, saveMailPassword, sendMail, verifyMail } from '../mailer.js';
+import { audienceCount, firstOfAudience, markReplied, queueCampaign, sentToday } from '../campaigns.js';
+import { buildEmail, getMailSettings, inWorkHours, MAIL_DEFAULTS, publicMailSettings, saveMailPassword, sendMail, verifyMail } from '../mailer.js';
 import { bad, clean, EMAIL_RE, HttpError, notFound, page } from '../util.js';
+import { config } from '../config.js';
 
 export const marketingRoutes = Router();
 const id = (req) => Number(req.params.id) || 0;
@@ -35,10 +36,13 @@ const MAIL_FIELDS = {
   user: { type: 'text', max: 254, required: true }, fromName: { type: 'text', max: 80 }, fromEmail: { type: 'email' }, replyTo: { type: 'email' },
   dailyLimit: { type: 'int', min: 1, max: 2000, required: true }, gapSeconds: { type: 'int', min: 5, max: 3600, required: true },
   footer: { type: 'text', max: 300, required: true },
+  signature: { type: 'long', max: 1000 }, showLogo: { type: 'bool' }, trackClicks: { type: 'bool', default: true },
+  workHours: { type: 'bool', default: true }, workStart: { type: 'int', min: 0, max: 23, default: 9 }, workEnd: { type: 'int', min: 1, max: 24, default: 17 },
 };
 mailSet.get('/', async (_req, res) => res.json({ ...publicMailSettings(await getMailSettings()), sentToday: await sentToday() }));
 mailSet.put('/', async (req, res) => {
   const d = clean(req.body, MAIL_FIELDS);
+  if (d.workHours && d.workEnd <= d.workStart) throw bad('Check the working hours', { workEnd: 'Must be later than the start hour' });
   // the sign-in is usually an email; some services use a plain name (Resend: "resend")
   d.user = d.user.trim();
   // Resend's SMTP sign-in is always "resend"; an email typed there is the From address
@@ -89,11 +93,11 @@ mk.get('/contacts', async (req, res) => {
   const { page: p, size, offset } = page(req.query);
   const where = []; const args = [];
   if (req.query.q) { args.push(`%${String(req.query.q).slice(0, 100)}%`); where.push(`(email ILIKE $${args.length} OR name ILIKE $${args.length} OR company ILIKE $${args.length})`); }
-  if (['subscribed', 'unsubscribed', 'bounced'].includes(req.query.status)) { args.push(req.query.status); where.push(`status = $${args.length}`); }
+  if (['pending', 'subscribed', 'unsubscribed', 'bounced'].includes(req.query.status)) { args.push(req.query.status); where.push(`status = $${args.length}`); }
   if (req.query.tag) { args.push(JSON.stringify([String(req.query.tag)])); where.push(`tags @> $${args.length}::jsonb`); }
   const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const total = Number((await db.one(`SELECT count(*)::int AS n FROM contacts ${w}`, args)).n);
-  const rows = await db.rows(`SELECT id, email, name, company, website, tags, source, status, last_sent_at, created_at FROM contacts ${w} ORDER BY created_at DESC, id DESC LIMIT $${args.length + 1} OFFSET $${args.length + 2}`, [...args, size, offset]);
+  const rows = await db.rows(`SELECT id, email, name, company, website, tags, source, status, last_sent_at, replied_at, last_clicked_at, created_at FROM contacts ${w} ORDER BY created_at DESC, id DESC LIMIT $${args.length + 1} OFFSET $${args.length + 2}`, [...args, size, offset]);
   const counts = await db.rows('SELECT status, count(*)::int AS n FROM contacts GROUP BY status');
   const tags = await db.rows("SELECT t AS tag, count(*)::int AS n FROM contacts, jsonb_array_elements_text(tags) t WHERE status = 'subscribed' GROUP BY t ORDER BY 2 DESC, 1 LIMIT 60");
   res.json({ rows, total, page: p, size, counts, tags });
@@ -101,8 +105,29 @@ mk.get('/contacts', async (req, res) => {
 mk.get('/contacts/:id', async (req, res) => {
   const c = await db.one('SELECT * FROM contacts WHERE id = $1', [id(req)]);
   if (!c) throw notFound();
-  const sends = await db.rows('SELECT s.status, s.sent_at, s.error, c.name AS campaign FROM campaign_sends s JOIN campaigns c ON c.id = s.campaign_id WHERE s.contact_id = $1 ORDER BY s.id DESC LIMIT 20', [c.id]);
-  res.json({ ...c, unsub_token: undefined, sends });
+  const sends = await db.rows('SELECT s.status, s.step, s.sent_at, s.error, s.clicks, s.replied_at, c.name AS campaign FROM campaign_sends s JOIN campaigns c ON c.id = s.campaign_id WHERE s.contact_id = $1 ORDER BY s.id DESC LIMIT 20', [c.id]);
+  res.json({ ...c, unsub_token: undefined, confirm_token: undefined, sends });
+});
+// they answered by email: stop their follow-ups and count the reply
+mk.post('/contacts/:id/replied', async (req, res) => {
+  const c = await db.one('SELECT id, email FROM contacts WHERE id = $1', [id(req)]);
+  if (!c) throw notFound();
+  const stopped = await markReplied(c.id);
+  await audit(req, 'update', 'contact', c.id, `Marked ${c.email} as replied${stopped ? ` (${stopped} follow-up${stopped > 1 ? 's' : ''} stopped)` : ''}`);
+  res.json({ ok: true, stopped });
+});
+// interested: hand them to sales as an enquiry
+mk.post('/contacts/:id/enquiry', async (req, res) => {
+  const c = await db.one('SELECT * FROM contacts WHERE id = $1', [id(req)]);
+  if (!c) throw notFound();
+  const note = String(req.body?.note || '').trim().slice(0, 2000);
+  const last = await db.one("SELECT c.name FROM campaign_sends s JOIN campaigns c ON c.id = s.campaign_id WHERE s.contact_id = $1 AND s.status = 'sent' ORDER BY s.sent_at DESC LIMIT 1", [c.id]);
+  const message = [`Interested after the email campaign${last ? ` "${last.name}"` : ''}.`, c.company && `Company: ${c.company}`, c.website && `Website: ${c.website}`, note].filter(Boolean).join('\n');
+  const e = await db.one("INSERT INTO enquiries (name, email, message, page, service) VALUES ($1, $2, $3, 'Email campaign', NULL) RETURNING id",
+    [c.name || c.email, c.email, message]);
+  await db.query('UPDATE contacts SET tags = $2, updated_at = now() WHERE id = $1', [c.id, JSON.stringify(tagList([...(c.tags || []), 'interested']))]);
+  await audit(req, 'create', 'enquiry', e.id, `Moved ${c.email} from email marketing to Enquiries`);
+  res.status(201).json({ ok: true, enquiryId: e.id });
 });
 mk.post('/contacts', async (req, res) => {
   const d = clean(req.body, CONTACT_FIELDS);
@@ -122,6 +147,7 @@ mk.patch('/contacts/:id', async (req, res) => {
     if (!['subscribed', 'unsubscribed'].includes(req.body.status)) throw bad('Unknown status');
     // someone who unsubscribed decides for themselves; the team cannot sign them up again
     if (req.body.status === 'subscribed' && old.status === 'unsubscribed') throw bad('This person unsubscribed. Only they can opt back in.');
+    if (req.body.status === 'subscribed' && old.status === 'pending') throw bad('This sign-up is waiting for the person to confirm from their inbox.');
     d.status = req.body.status;
     if (d.status === 'unsubscribed') d.unsubscribed_at = new Date();
   }
@@ -207,13 +233,39 @@ const COUNTS = `(SELECT count(*)::int FROM campaign_sends s WHERE s.campaign_id 
   (SELECT count(*)::int FROM campaign_sends s WHERE s.campaign_id = campaigns.id AND s.status = 'sent') AS sent,
   (SELECT count(*)::int FROM campaign_sends s WHERE s.campaign_id = campaigns.id AND s.status = 'failed') AS failed,
   (SELECT count(*)::int FROM campaign_sends s WHERE s.campaign_id = campaigns.id AND s.status = 'skipped') AS skipped,
-  (SELECT count(*)::int FROM campaign_sends s JOIN contacts k ON k.id = s.contact_id WHERE s.campaign_id = campaigns.id AND k.status = 'unsubscribed' AND k.unsubscribed_at >= campaigns.started_at) AS unsubscribed`;
+  (SELECT count(*)::int FROM campaign_sends s JOIN contacts k ON k.id = s.contact_id WHERE s.campaign_id = campaigns.id AND k.status = 'unsubscribed' AND k.unsubscribed_at >= campaigns.started_at) AS unsubscribed,
+  (SELECT count(*)::int FROM campaign_sends s WHERE s.campaign_id = campaigns.id AND s.step = 0 AND s.status = 'sent') AS reached,
+  (SELECT count(DISTINCT s.contact_id)::int FROM campaign_sends s WHERE s.campaign_id = campaigns.id AND s.clicks > 0) AS clicked,
+  (SELECT count(DISTINCT s.contact_id)::int FROM campaign_sends s WHERE s.campaign_id = campaigns.id AND s.replied_at IS NOT NULL) AS replied`;
 const audienceIn = (b) => ({ tags: tagList(b?.audience?.tags) });
+// up to three follow-ups, each a number of days after the previous email
+function followupsIn(b) {
+  const list = Array.isArray(b?.followups) ? b.followups.slice(0, 3) : [];
+  return list.map((f, i) => {
+    const days = Number(f?.days);
+    if (!Number.isInteger(days) || days < 1 || days > 30) throw bad(`Follow-up ${i + 1}: choose 1 to 30 days`);
+    const body = String(f?.body || '').trim().slice(0, 20000);
+    return { days, subject: String(f?.subject || '').trim().slice(0, 200), body };
+  });
+}
+// optional scheduled start (sent by the browser as an ISO time)
+function sendAtIn(b) {
+  if (!b?.sendAt) return null;
+  const t = new Date(b.sendAt);
+  if (Number.isNaN(t.getTime())) throw bad('Check the start time');
+  if (t.getTime() > Date.now() + 90 * 86400000) throw bad('Choose a start time within 90 days');
+  return t;
+}
 async function campaignOut(c) {
   const m = await getMailSettings();
   const last = c.status === 'paused' ? await db.one("SELECT error FROM campaign_sends WHERE campaign_id = $1 AND status IN ('queued', 'failed') AND error IS NOT NULL ORDER BY id DESC LIMIT 1", [c.id]) : null;
   const pauseReason = last ? (/^535|invalid login/i.test(last.error) ? 'login' : /domain is not verified/i.test(last.error) ? 'domain' : 'connection') : null;
-  return { ...c, pauseReason, audienceSize: await audienceCount(c.audience), mailReady: m.ready, dailyLimit: m.dailyLimit, gapSeconds: m.gapSeconds, sentToday: await sentToday() };
+  const nextDue = c.status === 'sending' ? await db.one("SELECT min(coalesce(send_after, now())) AS at FROM campaign_sends WHERE campaign_id = $1 AND status = 'queued'", [c.id]) : null;
+  return {
+    ...c, pauseReason, nextDue: nextDue?.at || null, audienceSize: await audienceCount(c.audience),
+    mailReady: m.ready, dailyLimit: m.dailyLimit, gapSeconds: m.gapSeconds, sentToday: await sentToday(),
+    workHours: m.workHours !== false, workStart: m.workStart, workEnd: m.workEnd, inWorkHours: inWorkHours(m),
+  };
 }
 const load = async (req) => {
   const c = await db.one(`SELECT campaigns.*, ${COUNTS} FROM campaigns WHERE id = $1`, [id(req)]);
@@ -226,13 +278,15 @@ mk.get('/campaigns', async (req, res) => {
   const total = Number((await db.one('SELECT count(*)::int AS n FROM campaigns')).n);
   const rows = await db.rows(`SELECT campaigns.*, ${COUNTS} FROM campaigns ORDER BY created_at DESC LIMIT $1 OFFSET $2`, [size, offset]);
   const m = await getMailSettings();
-  res.json({ rows, total, page: p, size, mailReady: m.ready, sentToday: await sentToday(), dailyLimit: m.dailyLimit });
+  res.json({ rows, total, page: p, size, mailReady: m.ready, sentToday: await sentToday(), dailyLimit: m.dailyLimit, gapSeconds: m.gapSeconds,
+    workHours: m.workHours !== false, workStart: m.workStart, workEnd: m.workEnd });
 });
 mk.post('/audience', async (req, res) => res.json({ count: await audienceCount(audienceIn(req.body)) }));
 mk.get('/campaigns/:id', async (req, res) => res.json(await campaignOut(await load(req))));
 mk.post('/campaigns', async (req, res) => {
   const d = clean(req.body, CAMPAIGN_FIELDS);
-  const c = await db.one('INSERT INTO campaigns (name, subject, body, audience, created_by) VALUES ($1,$2,$3,$4,$5) RETURNING *', [d.name, d.subject, d.body, JSON.stringify(audienceIn(req.body)), req.user.id]);
+  const c = await db.one('INSERT INTO campaigns (name, subject, body, audience, followups, send_at, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',
+    [d.name, d.subject, d.body, JSON.stringify(audienceIn(req.body)), JSON.stringify(followupsIn(req.body)), sendAtIn(req.body), req.user.id]);
   await audit(req, 'create', 'campaign', c.id, `Created campaign "${c.name}"`);
   res.status(201).json(await campaignOut(await load({ params: { id: c.id } })));
 });
@@ -240,7 +294,8 @@ mk.put('/campaigns/:id', async (req, res) => {
   const old = await load(req);
   if (!['draft', 'paused'].includes(old.status)) throw bad('Only a draft or paused campaign can be edited');
   const d = clean(req.body, CAMPAIGN_FIELDS);
-  await db.query('UPDATE campaigns SET name = $2, subject = $3, body = $4, audience = $5, updated_at = now() WHERE id = $1', [old.id, d.name, d.subject, d.body, JSON.stringify(audienceIn(req.body))]);
+  await db.query('UPDATE campaigns SET name = $2, subject = $3, body = $4, audience = $5, followups = $6, send_at = $7, updated_at = now() WHERE id = $1',
+    [old.id, d.name, d.subject, d.body, JSON.stringify(audienceIn(req.body)), JSON.stringify(followupsIn(req.body)), sendAtIn(req.body)]);
   await audit(req, 'update', 'campaign', old.id, `Updated campaign "${d.name}"`);
   res.json(await campaignOut(await load(req)));
 });
@@ -263,6 +318,8 @@ mk.post('/campaigns/:id/start', async (req, res) => {
   const c = await load(req);
   if (!['draft', 'paused'].includes(c.status)) throw bad('This campaign has already finished');
   if (!c.subject.trim() || !c.body.trim()) throw bad('Write a subject and a message first');
+  const emptyFollowup = (c.followups || []).findIndex((f) => !String(f.body || '').trim());
+  if (emptyFollowup >= 0) throw bad(`Write the message for follow-up ${emptyFollowup + 1}, or remove it`);
   const m = await getMailSettings();
   if (!m.ready) throw bad('Set up Email sending in Settings first');
   // sign in first, so a wrong password shows here and not as a paused campaign
@@ -297,8 +354,27 @@ mk.get('/campaigns/:id/sends', async (req, res) => {
   let w = 'WHERE s.campaign_id = $1';
   if (['queued', 'sent', 'failed', 'skipped'].includes(req.query.status)) { args.push(req.query.status); w += ` AND s.status = $2`; }
   const total = Number((await db.one(`SELECT count(*)::int AS n FROM campaign_sends s ${w}`, args)).n);
-  const rows = await db.rows(`SELECT s.id, s.email, s.status, s.error, s.sent_at, k.name, k.company, k.status AS contact_status FROM campaign_sends s LEFT JOIN contacts k ON k.id = s.contact_id ${w} ORDER BY s.sent_at DESC NULLS LAST, s.id LIMIT $${args.length + 1} OFFSET $${args.length + 2}`, [...args, size, offset]);
+  const rows = await db.rows(`SELECT s.id, s.contact_id, s.email, s.step, s.status, s.error, s.sent_at, s.send_after, s.clicks, s.replied_at, k.name, k.company, k.status AS contact_status
+    FROM campaign_sends s LEFT JOIN contacts k ON k.id = s.contact_id ${w} ORDER BY s.sent_at DESC NULLS LAST, s.send_after NULLS FIRST, s.id LIMIT $${args.length + 1} OFFSET $${args.length + 2}`, [...args, size, offset]);
   res.json({ rows, total, page: p, size });
+});
+
+/* ---------- numbers for the dashboard ---------- */
+mk.get('/stats', async (_req, res) => {
+  const n = async (sql, args = []) => Number((await db.one(sql, args)).n);
+  const [sent7, clicked7, replied7, signups30, subscribed, newsletter, pending] = await Promise.all([
+    n("SELECT count(*)::int AS n FROM campaign_sends WHERE status = 'sent' AND sent_at >= now() - interval '7 days'"),
+    n("SELECT count(DISTINCT contact_id)::int AS n FROM campaign_sends WHERE clicked_at >= now() - interval '7 days'"),
+    n("SELECT count(DISTINCT contact_id)::int AS n FROM campaign_sends WHERE replied_at >= now() - interval '7 days'"),
+    n("SELECT count(*)::int AS n FROM contacts WHERE consent_at >= now() - interval '30 days'"),
+    n("SELECT count(*)::int AS n FROM contacts WHERE status = 'subscribed'"),
+    n("SELECT count(*)::int AS n FROM contacts WHERE status = 'subscribed' AND tags ? 'newsletter'"),
+    n("SELECT count(*)::int AS n FROM contacts WHERE status = 'pending'"),
+  ]);
+  const days = await db.rows(`SELECT to_char(d, 'YYYY-MM-DD') AS day,
+      (SELECT count(*)::int FROM campaign_sends s WHERE s.status = 'sent' AND s.sent_at >= d AND s.sent_at < d + interval '1 day') AS sent
+    FROM generate_series(date_trunc('day', now()) - interval '13 days', date_trunc('day', now()), interval '1 day') d ORDER BY d`);
+  res.json({ sent7, clicked7, replied7, signups30, subscribed, newsletter, pending, days });
 });
 mk.delete('/campaigns/:id', async (req, res) => {
   const c = await load(req);
@@ -309,4 +385,21 @@ mk.delete('/campaigns/:id', async (req, res) => {
 });
 
 marketingRoutes.use(mk);
+
+/* A draft newsletter for a newly published guide, for people who signed up on the website.
+   It is only a draft: someone reads it and presses Start. */
+export async function newsletterDraft(post, req) {
+  const url = `${config.siteUrl}/insights/${post.slug}`;
+  const body = [
+    'Hi {{first_name|there}},',
+    `We have just published a new guide: ${post.title}`,
+    post.excerpt ? String(post.excerpt).trim() : '',
+    `Read it here: ${url}`,
+    'If you have a project in mind, just reply to this email.',
+    'Best regards,\nSmart Stack Developers',
+  ].filter(Boolean).join('\n\n');
+  const c = await db.one('INSERT INTO campaigns (name, subject, body, audience, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+    [`Newsletter: ${post.title}`.slice(0, 120), String(post.title).slice(0, 200), body, JSON.stringify({ tags: ['newsletter'] }), req.user?.id || null]);
+  await audit(req, 'create', 'campaign', c.id, `Prepared a newsletter draft for "${post.title}"`);
+}
 export { MAIL_DEFAULTS };

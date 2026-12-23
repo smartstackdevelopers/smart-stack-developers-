@@ -6,7 +6,9 @@ import { bad, clean, notFound, page, slugify } from '../util.js';
 
 const JSON_TYPES = new Set(['list', 'pairs']);
 
-export function crudRoutes({ table, entity, fields, search = ['title'], order = 'updated_at DESC', listExtra = '', publishCol, publishWhen, beforeDelete }) {
+export function crudRoutes({ table, entity, fields, search = ['title'], order = 'updated_at DESC', listExtra = '', publishCol, publishWhen, beforeDelete, onPublish }) {
+  // runs once, when something goes live for the first time (never blocks the save)
+  const published = (row, req) => onPublish && Promise.resolve(onPublish(row, req)).catch((e) => console.error(`[${entity}] after publish:`, e.message));
   const r = Router();
   const toDb = (k, v) => (JSON_TYPES.has(fields[k].type) ? JSON.stringify(v) : v);
 
@@ -54,6 +56,7 @@ export function crudRoutes({ table, entity, fields, search = ['title'], order = 
       [...keys.map((k) => (k in fields ? toDb(k, d[k]) : d[k])), ...(['post', 'job'].includes(entity) ? [req.user.id] : [])],
     );
     await audit(req, 'create', entity, row.id, `Created ${entity} "${row.title}"`);
+    if (publishWhen && publishWhen(d)) await published(row, req);
     res.status(201).json(row);
   });
 
@@ -72,6 +75,7 @@ export function crudRoutes({ table, entity, fields, search = ['title'], order = 
     );
     const statusNote = d.status && d.status !== old.status ? ` (status ${old.status} → ${d.status})` : '';
     await audit(req, 'update', entity, id, `Updated ${entity} "${row.title}"${statusNote}`);
+    if (publishWhen && !publishWhen(old) && publishWhen(row)) await published(row, req);
     res.json(row);
   });
 

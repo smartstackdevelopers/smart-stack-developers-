@@ -5,7 +5,7 @@ import { guessColumns, parseCsv, toContacts } from '../csv';
 import { ListField } from '../editing';
 import { Avatar, Badge, Button, Card, Drawer, Empty, Input, LoadError, Modal, Pager, PageHeader, SearchBox, Select, Spinner, Table, Tabs, TextArea, fmtDate, fmtDateTime, timeAgo, useConfirm, useLoad, useToast } from '../ui';
 
-const STATUS_TONE = { subscribed: 'green', unsubscribed: 'gray', bounced: 'red' };
+const STATUS_TONE = { pending: 'amber', subscribed: 'green', unsubscribed: 'gray', bounced: 'red' };
 
 function AddContact({ open, onClose, onDone }) {
   const toast = useToast();
@@ -121,6 +121,15 @@ function Detail({ id, onChange, onClose }) {
   const unsub = async () => {
     if (await confirm({ title: `Unsubscribe ${c.email}?`, text: 'They will get no more campaign emails. Only they can sign up again.', ok: 'Unsubscribe', danger: true })) save({ status: 'unsubscribed' });
   };
+  const act = async (what) => {
+    if (what === 'enquiry' && !(await confirm({ title: `Move ${c.name || c.email} to Enquiries?`, text: 'An enquiry is created for the sales team, and the contact gets the tag "interested".', ok: 'Move to Enquiries' }))) return;
+    setBusy(true);
+    try {
+      const r = await post(`/marketing/contacts/${c.id}/${what}`, what === 'enquiry' ? { note: c.notes } : undefined);
+      toast(what === 'replied' ? `Marked as replied${r.stopped ? `; ${r.stopped} follow-up${r.stopped > 1 ? 's' : ''} stopped` : ''}` : 'Added to Enquiries');
+      reload(); onChange();
+    } catch (e) { toast(e.message, 'error'); } finally { setBusy(false); }
+  };
   const remove = async () => {
     if (!(await confirm({ title: 'Delete this contact?', text: `${c.email} and their send history are removed. To stop emails but keep the record, unsubscribe them instead.`, ok: 'Delete', danger: true }))) return;
     try { await del(`/marketing/contacts/${c.id}`); toast('Contact deleted'); onChange(); onClose(); } catch (e) { toast(e.message, 'error'); }
@@ -130,8 +139,16 @@ function Detail({ id, onChange, onClose }) {
       <div className="flex items-center gap-3">
         <Avatar name={c.name || c.email} size="h-11 w-11 text-[14px]" />
         <div className="min-w-0"><p className="truncate text-[16px] font-semibold">{c.email}</p><p className="text-[13px] text-[#66758a]">Added {fmtDate(c.created_at)}{c.source && ` · ${c.source}`}</p></div>
-        <span className="ml-auto"><Badge tone={STATUS_TONE[c.status]}>{c.status}</Badge></span>
+        <span className="ml-auto"><Badge tone={STATUS_TONE[c.status]}>{c.status === 'pending' ? 'waiting to confirm' : c.status}</Badge></span>
       </div>
+      {c.status === 'pending' && <p className="rounded-lg bg-[#fff8e6] px-3 py-2 text-[13px] text-[#5c4300]">Signed up on the website. They get emails only after pressing the confirm link we sent them.</p>}
+      {(c.replied_at || c.last_clicked_at || c.consent_at) && (
+        <p className="text-[13px] text-[#66758a]">
+          {c.consent_at && `Confirmed sign-up ${fmtDate(c.consent_at)}. `}
+          {c.last_clicked_at && `Last clicked a link ${timeAgo(c.last_clicked_at)}. `}
+          {c.replied_at && `Replied ${timeAgo(c.replied_at)}.`}
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Name" value={c.name} onChange={set('name')} />
         <Input label="Company" value={c.company} onChange={set('company')} />
@@ -142,6 +159,8 @@ function Detail({ id, onChange, onClose }) {
       <TextArea label="Notes" rows={3} value={c.notes} onChange={set('notes')} />
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" loading={busy} onClick={() => save()}>Save</Button>
+        {c.sends.some((s) => s.status === 'sent') && <Button onClick={() => act('replied')} disabled={busy} title="They answered: stop their follow-ups">Mark replied</Button>}
+        <Button onClick={() => act('enquiry')} disabled={busy} title="Hand them to sales as an enquiry">Move to Enquiries</Button>
         {c.status === 'subscribed' && <Button variant="danger" onClick={unsub}>Unsubscribe</Button>}
         <Button variant="ghost" icon="trash" onClick={remove}>Delete</Button>
       </div>
@@ -187,7 +206,7 @@ export default function Contacts() {
           <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>Add contact</Button>
         </>} />
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Tabs value={status} onChange={(v) => { setStatus(v); setPg(1); }} items={[['', 'All', total], ['subscribed', 'Subscribed', counts.subscribed || 0], ['unsubscribed', 'Unsubscribed', counts.unsubscribed || 0], ['bounced', 'Bounced', counts.bounced || 0]]} />
+        <Tabs value={status} onChange={(v) => { setStatus(v); setPg(1); }} items={[['', 'All', total], ['subscribed', 'Subscribed', counts.subscribed || 0], ...(counts.pending ? [['pending', 'Waiting to confirm', counts.pending]] : []), ['unsubscribed', 'Unsubscribed', counts.unsubscribed || 0], ['bounced', 'Bounced', counts.bounced || 0]]} />
         <div className="flex flex-col gap-2 sm:flex-row">
           <Select aria-label="Tag" value={tag} onChange={(e) => { setTag(e.target.value); setPg(1); }} options={[['', 'All tags'], ...(data?.tags || []).map((t) => [t.tag, `${t.tag} (${t.n})`])]} className="sm:w-48" />
           <SearchBox value={q} onChange={(v) => { setQ(v); setPg(1); }} placeholder="Search email, name, company" />

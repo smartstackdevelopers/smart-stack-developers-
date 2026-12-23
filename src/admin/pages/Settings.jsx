@@ -42,6 +42,7 @@ function MailSettings() {
   if (!f) return null;
   const set = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.value }));
   const num = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.value === '' ? '' : Number(e.target.value) }));
+  const flag = (k) => (v) => setF((o) => ({ ...o, [k]: !!v }));
   async function save(extra = {}) {
     setBusy('save'); setErr({});
     try { const r = await put('/marketing/mail-settings', { ...f, password: pw, ...extra }); setF(r); setPw(''); toast('Email settings saved'); return true; }
@@ -65,6 +66,19 @@ function MailSettings() {
             <Input label="Emails per day (max)" type="number" value={f.dailyLimit} onChange={num('dailyLimit')} error={err.dailyLimit} hint={gmail ? 'Gmail allows about 500. Stay under 100 for a new account.' : 'Check your provider\'s limit'} />
             <Input label="Seconds between emails" type="number" value={f.gapSeconds} onChange={num('gapSeconds')} error={err.gapSeconds} hint="30–60 looks like a person sending" />
             <TextArea className="sm:col-span-2" label="Footer (company name and address, required by law)" rows={2} value={f.footer} onChange={set('footer')} error={err.footer} />
+            <TextArea className="sm:col-span-2" label="Signature (added under every campaign email)" rows={4} max={1000} value={f.signature} onChange={set('signature')} error={err.signature}
+              placeholder={'Your name\nBusiness Development, Smart Stack Developers\nsmartstack-developers.vercel.app'} hint="Placeholders like {{first_name}} work here too. Leave empty if your messages already end with your name." />
+            <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+              <Toggle label="Show the logo" hint="Small logo and company name above the message" checked={!!f.showLogo} onChange={flag('showLogo')} />
+              <Toggle label="Count link clicks" hint="Links pass through our site so you can see who clicked. Opens are never tracked." checked={f.trackClicks !== false} onChange={flag('trackClicks')} />
+              <Toggle label="Only send in UK working hours" hint="Monday to Friday, between the hours below (London time)" checked={f.workHours !== false} onChange={flag('workHours')} />
+              {f.workHours !== false && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Input label="From (hour)" type="number" min={0} value={f.workStart} onChange={num('workStart')} error={err.workStart} hint="9 = 09:00" />
+                  <Input label="Until (hour)" type="number" min={1} value={f.workEnd} onChange={num('workEnd')} error={err.workEnd} hint="17 = 17:00" />
+                </div>
+              )}
+            </div>
             <details open={!gmail || !!err.fromEmail || !!err.host} className="sm:col-span-2 text-[13px] text-[#3b4a5e]">
               <summary className="cursor-pointer font-semibold">Mail server (change when moving to the company domain)</summary>
               <div className="mt-3 grid gap-4 sm:grid-cols-3">
@@ -80,11 +94,23 @@ function MailSettings() {
               {f.hasPassword && <Button variant="ghost" onClick={() => save({ clearPassword: true, password: '' })}>Remove saved password</Button>}
             </div>
           </div>
-          <div className="rounded-lg bg-[#f4f8fd] p-4 text-[13px] leading-[1.6] text-[#3b4a5e]">
-            <p className="mb-2 font-semibold text-[#0f1f36]">Using Gmail (until the domain is ready)</p>
-            <ol className="list-decimal space-y-1.5 pl-4">{GMAIL_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
-            <p className="mt-3 text-[12px] text-[#66758a]">Bulk mail from a free Gmail can be limited by Google. Keep the daily number low, write to people with a real reason, and move to the company domain for larger campaigns.</p>
-          </div>
+          {gmail ? (
+            <div className="rounded-lg bg-[#f4f8fd] p-4 text-[13px] leading-[1.6] text-[#3b4a5e]">
+              <p className="mb-2 font-semibold text-[#0f1f36]">Using Gmail (until the domain is ready)</p>
+              <ol className="list-decimal space-y-1.5 pl-4">{GMAIL_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
+              <p className="mt-3 text-[12px] text-[#66758a]">Bulk mail from a free Gmail can be limited by Google. Keep the daily number low, write to people with a real reason, and move to the company domain for larger campaigns.</p>
+            </div>
+          ) : (
+            <div className="rounded-lg bg-[#f4f8fd] p-4 text-[13px] leading-[1.6] text-[#3b4a5e]">
+              <p className="mb-2 font-semibold text-[#0f1f36]">Good sending habits</p>
+              <ul className="list-disc space-y-1.5 pl-4">
+                <li>The domain must be verified with your mail service (Resend: resend.com/domains) before anything can be sent.</li>
+                <li>Start small: 10 to 20 a day for the first weeks, then raise it slowly.</li>
+                <li>Resend's free plan allows 100 a day and 3,000 a month.</li>
+                <li>Write to businesses you have a real reason to contact, and remove anyone who asks.</li>
+              </ul>
+            </div>
+          )}
         </div>
       </Card>
     </section>

@@ -1,6 +1,6 @@
 /* Sending email: the mail settings (SMTP, e.g. Gmail with an app password), the stored
    password (encrypted), personalised messages and the unsubscribe footer. */
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { config } from './config.js';
 import { db } from './db.js';
@@ -10,7 +10,27 @@ export const MAIL_DEFAULTS = {
   // Gmail allows about 500 a day; staying well under protects the account
   dailyLimit: 80, gapSeconds: 45,
   footer: 'Smart Stack Developers Ltd, 86-90 Paul Street, London EC2A 4NE, United Kingdom',
+  // added under every message (placeholders work here too); the logo sits above the message
+  signature: '', showLogo: false,
+  // count clicks on links (through our own short redirect); opens are never tracked
+  trackClicks: true,
+  // only send Monday to Friday between these hours, UK time
+  workHours: true, workStart: 9, workEnd: 17,
 };
+
+/* ---------- UK working hours ---------- */
+const LONDON = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: 'numeric', hourCycle: 'h23' });
+export function inWorkHours(m, when = new Date()) {
+  if (m.workHours === false) return true;
+  const parts = Object.fromEntries(LONDON.formatToParts(when).map((p) => [p.type, p.value]));
+  if (parts.weekday === 'Sat' || parts.weekday === 'Sun') return false;
+  const h = Number(parts.hour);
+  return h >= (Number(m.workStart) || 9) && h < (Number(m.workEnd) || 17);
+}
+
+/* ---------- click links: signed so the redirect only goes where the email pointed ---------- */
+export const linkSig = (token, url) => createHmac('sha256', `click:${config.dataKey}`).update(`${token}|${url}`).digest('hex').slice(0, 20);
+export const clickUrl = (token, url) => `${config.siteUrl}/api/v1/public/c/${token}?u=${encodeURIComponent(url)}&s=${linkSig(token, url)}`;
 
 /* ---------- the stored app password ---------- */
 const key = () => createHash('sha256').update(`mail:${config.dataKey}`).digest();
@@ -77,23 +97,44 @@ export function fill(text, c = {}) {
   });
 }
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const linkify = (s) => esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}">${u}</a>`);
+// links in the HTML copy; with a send token they go through the click counter first
+const linkify = (s, token) => esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (shown) => {
+  const url = shown.replace(/&amp;/g, '&');
+  return `<a href="${esc(token ? clickUrl(token, url) : url)}">${shown}</a>`;
+});
 
 export const unsubscribeUrl = (token) => `${config.siteUrl}/api/v1/public/unsubscribe/${token}`;
 
 /* One personalised email for one contact: plain text plus a simple HTML copy (plain-looking
-   mail lands in the inbox more often than designed newsletters), with the legal footer. */
-export function buildEmail({ subject, body }, contact, m) {
-  const text = fill(body, contact).replace(/\r\n/g, '\n').trim();
+   mail lands in the inbox more often than designed newsletters), with the legal footer.
+   opts.token turns on click counting; opts.replyTo threads a follow-up under the first email. */
+export function buildEmail({ subject, body }, contact, m, opts = {}) {
+  const sig = String(m.signature || '').trim();
+  const text = fill(sig ? `${String(body || '').trim()}\n\n${sig}` : body, contact).replace(/\r\n/g, '\n').trim();
+  const token = m.trackClicks === false ? null : opts.token;
   const unsub = unsubscribeUrl(contact.unsub_token || 'preview');
   const footer = `${m.footer || MAIL_DEFAULTS.footer}\nYou received this because we thought it relevant to your business. Unsubscribe: ${unsub}`;
-  const html = `<div style="font:15px/1.6 Arial,Helvetica,sans-serif;color:#1d2b3f;max-width:620px">${text.split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px">${linkify(p).replace(/\n/g, '<br>')}</p>`).join('')}`
+  const logo = m.showLogo
+    ? `<p style="margin:0 0 18px"><img src="${config.siteUrl}/images/brand/logo-mark-160.png" width="40" height="40" alt="" style="vertical-align:middle;border:0"> <b style="vertical-align:middle;font-size:16px;color:#05193b">${esc(m.fromName || 'Smart Stack Developers')}</b></p>`
+    : '';
+  const html = `<div style="font:15px/1.6 Arial,Helvetica,sans-serif;color:#1d2b3f;max-width:620px">${logo}${text.split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px">${linkify(p, token).replace(/\n/g, '<br>')}</p>`).join('')}`
     + `<p style="margin:28px 0 0;font-size:12px;line-height:1.5;color:#7a8798">${esc(m.footer || MAIL_DEFAULTS.footer)}<br>You received this because we thought it relevant to your business. <a href="${unsub}" style="color:#7a8798">Unsubscribe</a></p></div>`;
+  const headers = { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' };
+  if (opts.replyTo) { headers['In-Reply-To'] = opts.replyTo; headers.References = opts.replyTo; }
   return {
     to: contact.name ? { name: contact.name.replace(/[<>"]/g, ''), address: contact.email } : contact.email,
     subject: fill(subject, contact).replace(/\s+/g, ' ').trim(),
     text: `${text}\n\n--\n${footer}\n`,
     html,
-    headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    headers,
   };
+}
+
+/* The subject and message for one step of a campaign (0 = first email, 1.. = follow-ups).
+   A follow-up without its own subject replies to the first one ("Re: ..."). */
+export function stepContent(c, step) {
+  if (!step) return { subject: c.subject, body: c.body };
+  const f = (Array.isArray(c.followups) ? c.followups : [])[step - 1];
+  if (!f) return null;
+  return { subject: String(f.subject || '').trim() || `Re: ${c.subject}`, body: f.body };
 }

@@ -28,6 +28,12 @@ export function Progress({ c }) {
   );
 }
 
+// "3 (12%)" of the people the first email reached
+export function Rate({ n, of }) {
+  if (!of) return <span className="text-[#98a4b3]">—</span>;
+  return <span><b className="font-semibold text-[#0f1f36]">{n || 0}</b> <span className="text-[12px] text-[#66758a]">({Math.round(((n || 0) / of) * 100)}%)</span></span>;
+}
+
 export default function Campaigns() {
   const { user } = useAuth();
   const nav = useNavigate();
@@ -36,7 +42,9 @@ export default function Campaigns() {
     { key: 'name', label: 'Campaign', render: (r) => <div className="min-w-0"><p className="truncate font-semibold">{r.name}</p><p className="truncate text-[12px] text-[#66758a]">{r.subject || 'No subject yet'}</p></div> },
     { key: 'status', label: 'Status', render: (r) => <Badge tone={CAMPAIGN_TONE[r.status]}>{r.status}</Badge> },
     { key: 'progress', label: 'Progress', render: (r) => <Progress c={r} /> },
-    { key: 'unsubscribed', label: 'Unsubscribed', render: (r) => r.unsubscribed || 0, className: 'hidden lg:table-cell' },
+    { key: 'clicked', label: 'Clicked', render: (r) => <Rate n={r.clicked} of={r.reached} />, className: 'hidden md:table-cell' },
+    { key: 'replied', label: 'Replied', render: (r) => <Rate n={r.replied} of={r.reached} />, className: 'hidden md:table-cell' },
+    { key: 'unsubscribed', label: 'Unsubscribed', render: (r) => r.unsubscribed || 0, className: 'hidden xl:table-cell' },
     { key: 'created_at', label: 'Created', render: (r) => fmtDate(r.created_at), className: 'hidden md:table-cell' },
   ];
   return (

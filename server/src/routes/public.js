@@ -1,6 +1,7 @@
 /* What the website reads (published content only) and the two public forms. */
 import express, { Router } from 'express';
 import { join } from 'node:path';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from '../db.js';
 import { audit } from '../audit.js';
 import { jobCard, jobFull, postCard, postFull, projectCard, projectFull } from '../content.js';
@@ -8,7 +9,7 @@ import { cvUpload, IMAGE_DIR, saveCv } from '../uploads.js';
 import { clean, clientIp, HttpError, limiter, notFound } from '../util.js';
 import { getSettings } from './settings.js';
 import { config } from '../config.js';
-import { sendMail } from '../mailer.js';
+import { linkSig, sendMail } from '../mailer.js';
 
 export const publicRoutes = Router();
 
@@ -138,7 +139,7 @@ publicRoutes.post('/applications', (req, res, next) => cvUpload(req, res, (err) 
 const unsubPage = (title, text, button) => `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} | Smart Stack Developers</title></head>
 <body style="margin:0;background:#05193b;font:16px/1.6 Arial,Helvetica,sans-serif;color:#1d2b3f;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
 <main style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:32px;box-sizing:border-box"><p style="margin:0 0 6px;font-weight:700;color:#0a76db">Smart Stack Developers</p><h1 style="margin:0 0 10px;font-size:22px">${title}</h1><p style="margin:0">${text}</p>
-${button ? '<form method="post" style="margin-top:22px"><button type="submit" style="background:#0a76db;color:#fff;border:0;border-radius:8px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer">Unsubscribe</button></form>' : ''}</main></body></html>`;
+${button ? `<form method="post" style="margin-top:22px"><button type="submit" style="background:#0a76db;color:#fff;border:0;border-radius:8px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer">${button === true ? 'Unsubscribe' : button}</button></form>` : ''}</main></body></html>`;
 const unsubHeaders = (res) => res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'" });
 publicRoutes.get('/unsubscribe/:token', async (req, res) => {
   unsubHeaders(res);
@@ -155,6 +156,83 @@ publicRoutes.post('/unsubscribe/:token', express.urlencoded({ extended: false, l
   if (!c) return res.status(404).send(unsubPage('Link not found', 'This unsubscribe link is not valid. Email info@smartstackdevelopers.com and we will remove you by hand.'));
   await audit({ ip: req.ip }, 'update', 'contact', c.id, `${c.email} unsubscribed`);
   res.send(unsubPage('You are unsubscribed', 'Done. You will not get any more marketing emails from us.'));
+});
+
+/* ---------- link clicks in campaign emails ---------- */
+// Counts the click, then sends the reader on. Only links that were really in the email work:
+// each carries a signature, so this can never be used to redirect people elsewhere.
+publicRoutes.get('/c/:token', async (req, res) => {
+  const url = String(req.query.u || '');
+  const sig = String(req.query.s || '');
+  const okUrl = /^https?:\/\/[^\s]+$/i.test(url) && url.length <= 2000;
+  const expected = okUrl && /^[a-f0-9]{24}$/.test(req.params.token) ? linkSig(req.params.token, url) : '';
+  if (!expected || sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+    unsubHeaders(res);
+    return res.status(400).send(unsubPage('Link not valid', 'This link looks damaged. Please visit smartstack-developers.vercel.app instead.'));
+  }
+  try {
+    const s = await db.one('UPDATE campaign_sends SET clicks = clicks + 1, clicked_at = coalesce(clicked_at, now()) WHERE token = $1 RETURNING id, contact_id', [req.params.token]);
+    if (s) {
+      await db.query('INSERT INTO email_clicks (send_id, url) VALUES ($1, $2)', [s.id, url.slice(0, 2000)]);
+      if (s.contact_id) await db.query('UPDATE contacts SET last_clicked_at = now() WHERE id = $1', [s.contact_id]);
+    }
+  } catch (e) { console.error('[clicks]', e.message); } // never stand between the reader and the page
+  res.set('Cache-Control', 'no-store').redirect(302, url);
+});
+
+/* ---------- newsletter sign-up from the website (double opt-in) ---------- */
+// The person gets an email with a confirm link; only after confirming do they receive anything else.
+const signupLimit = limiter(5, 60 * 60 * 1000);
+const SIGNUPS_PER_DAY = 40; // protects the daily sending quota from abuse
+const confirmUrl = (t) => `${config.siteUrl}/api/v1/public/subscribe/confirm/${t}`;
+publicRoutes.post('/subscribe', async (req, res) => {
+  const ip = clientIp(req);
+  if (!signupLimit(`s:${ip}`) || !senderLimit(ip)) throw new HttpError(429, 'Too many sign-ups from here. Please try again later.');
+  if (req.body?.website) return res.json({ ok: true }); // honeypot
+  const d = clean(req.body, { email: { type: 'email', required: true }, name: { type: 'text', max: 100 }, page: { type: 'text', max: 200 } });
+  const done = () => res.json({ ok: true }); // same answer whatever happened, so the form never reveals who is on the list
+  const old = await db.one('SELECT id, status FROM contacts WHERE email = $1', [d.email]);
+  if (old && ['subscribed', 'bounced'].includes(old.status)) {
+    // already on the list: just make sure they get the newsletter
+    if (old.status === 'subscribed') await db.query("UPDATE contacts SET tags = CASE WHEN tags ? 'newsletter' THEN tags ELSE tags || '[\"newsletter\"]' END WHERE id = $1", [old.id]);
+    return done();
+  }
+  const sentToday = Number((await db.one("SELECT count(*)::int AS n FROM contacts WHERE confirm_sent_at >= date_trunc('day', now())")).n);
+  if (sentToday >= SIGNUPS_PER_DAY) throw new HttpError(429, 'Sign-ups are busy today. Please try again tomorrow.');
+  const t = randomBytes(16).toString('hex');
+  const c = old
+    ? await db.one('UPDATE contacts SET confirm_token = $2, confirm_sent_at = now(), name = CASE WHEN name = \'\' THEN $3 ELSE name END, updated_at = now() WHERE id = $1 RETURNING *', [old.id, t, d.name])
+    : await db.one("INSERT INTO contacts (email, name, tags, source, status, unsub_token, confirm_token, confirm_sent_at) VALUES ($1, $2, '[\"newsletter\"]', $3, 'pending', $4, $5, now()) RETURNING *",
+      [d.email, d.name, `Website sign-up${d.page ? ` (${d.page})` : ''}`.slice(0, 80), randomBytes(16).toString('hex'), t]);
+  try {
+    await sendMail({
+      to: c.email,
+      subject: 'Please confirm your subscription',
+      text: `Hello${c.name ? ` ${c.name.split(/\s+/)[0]}` : ''},\n\nSomeone (hopefully you) asked to get updates from Smart Stack Developers: new guides on websites, software and AI automation, about once or twice a month.\n\nTo confirm, open this link:\n${confirmUrl(t)}\n\nIf this was not you, ignore this email and nothing will happen.\n\nSmart Stack Developers\n`,
+    });
+  } catch (e) {
+    // the sign-up is kept as pending; it can be confirmed once email sending works
+    if (e.status !== 409) console.error('[subscribe] confirm email failed:', e.message);
+  }
+  await audit({ ip }, 'create', 'contact', c.id, `${c.email} signed up for the newsletter (waiting for confirmation)`);
+  done();
+});
+publicRoutes.get('/subscribe/confirm/:token', async (req, res) => {
+  unsubHeaders(res);
+  const c = /^[a-f0-9]{32}$/.test(req.params.token) ? await db.one('SELECT id FROM contacts WHERE confirm_token = $1', [req.params.token]) : null;
+  if (!c) return res.status(404).send(unsubPage('Link not found', 'This link was already used or has expired. You can sign up again on our website.'));
+  res.send(unsubPage('Confirm your subscription', 'Press the button to start getting our updates. You can unsubscribe from any email in one click.', 'Yes, subscribe me'));
+});
+publicRoutes.post('/subscribe/confirm/:token', express.urlencoded({ extended: false, limit: '2kb' }), async (req, res) => {
+  unsubHeaders(res);
+  const c = /^[a-f0-9]{32}$/.test(req.params.token)
+    ? await db.one(`UPDATE contacts SET status = 'subscribed', consent_at = now(), confirm_token = NULL, unsubscribed_at = NULL,
+        tags = CASE WHEN tags ? 'newsletter' THEN tags ELSE tags || '["newsletter"]' END, updated_at = now()
+        WHERE confirm_token = $1 RETURNING id, email`, [req.params.token])
+    : null;
+  if (!c) return res.status(404).send(unsubPage('Link not found', 'This link was already used or has expired. You can sign up again on our website.'));
+  await audit({ ip: req.ip }, 'update', 'contact', c.id, `${c.email} confirmed the newsletter sign-up`);
+  res.send(unsubPage('You are subscribed', 'Thank you. You will get our next update. Every email has a one-click unsubscribe link.'));
 });
 
 /* ---------- uploaded images ---------- */
