@@ -63,6 +63,9 @@ export function Detail({ row, team, onChange, onClose, canDelete, canClient }) {
         <div><dt className="text-[12px] text-[#66758a]">Budget</dt><dd className="font-medium">{row.budget || 'Not given'}</dd></div>
         <div><dt className="text-[12px] text-[#66758a]">NDA requested</dt><dd className="font-medium">{row.nda ? 'Yes' : 'No'}</dd></div>
         <div><dt className="text-[12px] text-[#66758a]">Sent from</dt><dd className="font-medium">{row.page || '/'}</dd></div>
+        {row.source && <div><dt className="text-[12px] text-[#66758a]">Found us through</dt><dd className="font-medium">{row.source}
+          {row.utm && Object.keys(row.utm).some((k) => k !== 'landing') && <span className="block text-[12px] font-normal text-[#66758a]">{['utm_source', 'utm_medium', 'utm_campaign', 'referrer'].filter((k) => row.utm[k]).map((k) => `${k.replace('utm_', '')}: ${row.utm[k]}`).join(' · ')}</span>}
+          {row.utm?.landing && <span className="block text-[12px] font-normal text-[#66758a]">First page: {row.utm.landing}</span>}</dd></div>}
       </dl>
       <div>
         <h3 className="mb-2 text-[14px] font-semibold">Project details</h3>

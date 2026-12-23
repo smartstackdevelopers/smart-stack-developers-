@@ -104,9 +104,21 @@ export async function tick({ force = false } = {}) {
 async function finishEmptyCampaigns(id = null) {
   await db.query(
     `UPDATE campaigns SET status = 'done', finished_at = now(), updated_at = now()
-      WHERE status = 'sending' AND ($1::int IS NULL OR id = $1)
+      WHERE status = 'sending' AND automation IS NULL AND ($1::int IS NULL OR id = $1)
         AND NOT EXISTS (SELECT 1 FROM campaign_sends s WHERE s.campaign_id = campaigns.id AND s.status = 'queued')
         AND EXISTS (SELECT 1 FROM campaign_sends s WHERE s.campaign_id = campaigns.id)`, [id]);
+}
+
+/* A new subscriber gets the welcome series, when it is switched on (status 'sending'). */
+export async function enrollWelcome(contactId) {
+  const w = await db.one("SELECT id FROM campaigns WHERE automation = 'welcome' AND status = 'sending'");
+  if (!w) return false;
+  const c = await db.one("SELECT id, email FROM contacts WHERE id = $1 AND status = 'subscribed'", [contactId]);
+  if (!c) return false;
+  const r = await db.query(
+    `INSERT INTO campaign_sends (campaign_id, contact_id, email, step, send_after) VALUES ($1, $2, $3, 0, now())
+     ON CONFLICT (campaign_id, contact_id, step) DO NOTHING RETURNING id`, [w.id, c.id, c.email]);
+  return r.rows.length > 0;
 }
 
 /* "They replied": no more follow-ups to them, and the reply is counted on the email they answered. */

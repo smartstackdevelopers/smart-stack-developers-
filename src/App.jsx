@@ -3,6 +3,8 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import Home from './pages/Home';
+import SiteExtras from './components/SiteExtras';
+import { captureVisit } from './data/visit';
 
 // inner pages load on demand, so the home page downloads only its own code
 const About = lazy(() => import('./pages/About'));
@@ -19,14 +21,20 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 const JobPage = lazy(() => import('./pages/JobPage'));
 const LegalPage = lazy(() => import('./pages/LegalPage'));
 const BookPage = lazy(() => import('./pages/BookPage'));
+const CostCalculator = lazy(() => import('./pages/CostCalculator'));
+const Events = lazy(() => import('./pages/Events'));
+const EventPage = lazy(() => import('./pages/Events').then((m) => ({ default: m.EventPage })));
+const LocationPage = lazy(() => import('./pages/LocationPage'));
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 // warm the other pages once the browser is idle, so later clicks feel instant
 const warm = () => {
   import('./pages/About'); import('./pages/HowWeWork'); import('./pages/WhatWeDo'); import('./pages/SuccessStories');
   import('./pages/Insights'); import('./pages/Careers'); import('./pages/Contact'); import('./pages/ServicePage');
-  import('./pages/StoryPage'); import('./pages/ArticlePage'); import('./pages/BookPage');
+  import('./pages/StoryPage'); import('./pages/ArticlePage'); import('./pages/BookPage'); import('./pages/CostCalculator');
 };
+// where the visit came from, read once before the address bar changes (kept in memory only)
+if (typeof window !== 'undefined') captureVisit();
 
 /* On page change: update the head for search engines and sharing, then scroll
    to the top, or to #anchor when present */
@@ -88,6 +96,10 @@ function Site() {
           <Route path="/careers/:slug" element={<JobPage />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/book" element={<BookPage />} />
+          <Route path="/cost-calculator" element={<CostCalculator />} />
+          <Route path="/events" element={<Events />} />
+          <Route path="/events/:slug" element={<EventPage />} />
+          <Route path="/locations/:slug" element={<LocationPage />} />
           <Route path="/privacy" element={<LegalPage kind="privacy" />} />
           <Route path="/cookies" element={<LegalPage kind="cookies" />} />
           <Route path="/security" element={<LegalPage kind="security" />} />
@@ -96,6 +108,7 @@ function Site() {
         </Suspense>
       </main>
       <Footer />
+      <SiteExtras />
     </>
   );
 }

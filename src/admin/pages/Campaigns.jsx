@@ -40,7 +40,9 @@ export default function Campaigns() {
   const { data, error, loading, reload } = useLoad('/marketing/campaigns?size=50');
   const columns = [
     { key: 'name', label: 'Campaign', render: (r) => <div className="min-w-0"><p className="truncate font-semibold">{r.name}</p><p className="truncate text-[12px] text-[#66758a]">{r.subject || 'No subject yet'}</p></div> },
-    { key: 'status', label: 'Status', render: (r) => <Badge tone={CAMPAIGN_TONE[r.status]}>{r.status}</Badge> },
+    { key: 'status', label: 'Status', render: (r) => (r.automation
+      ? <Badge tone={r.status === 'sending' ? 'green' : 'gray'}>{r.status === 'sending' ? 'automatic · on' : 'automatic · off'}</Badge>
+      : <Badge tone={CAMPAIGN_TONE[r.status]}>{r.status}</Badge>) },
     { key: 'progress', label: 'Progress', render: (r) => <Progress c={r} /> },
     { key: 'clicked', label: 'Clicked', render: (r) => <Rate n={r.clicked} of={r.reached} />, className: 'hidden md:table-cell' },
     { key: 'replied', label: 'Replied', render: (r) => <Rate n={r.replied} of={r.reached} />, className: 'hidden md:table-cell' },

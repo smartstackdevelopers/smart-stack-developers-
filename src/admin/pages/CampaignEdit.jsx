@@ -144,7 +144,9 @@ export default function CampaignEdit() {
   // keep the numbers moving while it sends
   useEffect(() => { if (c?.status !== 'sending') return undefined; const t = setInterval(() => get(`/marketing/campaigns/${id}`).then(setC).catch(() => {}), 10000); return () => clearInterval(t); }, [c?.status, id]);
 
-  const editable = isNew || ['draft', 'paused'].includes(c?.status);
+  // the welcome series (automation) is edited any time and has no audience or start time: new subscribers join it
+  const auto = !!c?.automation;
+  const editable = isNew || auto || ['draft', 'paused'].includes(c?.status);
   const aud = useDebounced(JSON.stringify(f.audience));
   useEffect(() => { post('/marketing/audience', { audience: JSON.parse(aud) }).then((r) => setCount(r.count)).catch(() => {}); }, [aud]);
   // the preview shows the first email or one of the follow-ups
@@ -172,6 +174,11 @@ export default function CampaignEdit() {
     return r;
   });
   const test = () => run('test', async () => { const r = await post('/marketing/campaigns/test', { ...f, subject: shown.subject, body: shown.body }); toast(`Test of the ${stepName(step).toLowerCase()} sent to ${r.to}. Check that inbox (and spam).`); });
+  const switchOn = async () => {
+    if (!(await confirm({ title: 'Switch on the welcome series?', text: 'From now on, everyone who confirms the newsletter gets the first email straight away and the follow-ups on the days set below. People who subscribed earlier are not sent anything.', ok: 'Switch on' }))) return;
+    const saved = await save();
+    if (saved) await run('start', async () => { const r = await post(`/marketing/campaigns/${saved.id}/start`); setC(r); toast('Welcome series is on'); });
+  };
   const start = async () => {
     const limit = c?.dailyLimit || settings?.dailyLimit || 80; const gap = c?.gapSeconds || settings?.gapSeconds || 45;
     const when = f.sendAt && new Date(f.sendAt) > new Date() ? ` Sending begins ${fmtDateTime(new Date(f.sendAt).toISOString())}.` : '';
@@ -198,12 +205,13 @@ export default function CampaignEdit() {
         title={isNew ? 'New campaign' : c.name}
         sub={c && <span className="inline-flex items-center gap-2"><Badge tone={CAMPAIGN_TONE[c.status]}>{c.status}</Badge>{c.started_at && `Started ${fmtDateTime(c.started_at)}`}{c.finished_at && ` · finished ${fmtDateTime(c.finished_at)}`}</span>}
         actions={<>
-          {editable && <Button loading={busy === 'save'} onClick={save}>Save draft</Button>}
+          {editable && <Button loading={busy === 'save'} onClick={save}>{auto && c.status === 'sending' ? 'Save changes' : 'Save draft'}</Button>}
           {editable && <Button icon="mail" loading={busy === 'test'} onClick={test} disabled={!mailReady}>Send me a test</Button>}
-          {editable && <Button variant="primary" icon="arrow" loading={busy === 'start'} onClick={start} disabled={!mailReady || !count || !f.subject.trim() || !f.body.trim()}>{c?.status === 'paused' ? 'Resume sending' : 'Start sending'}</Button>}
+          {auto && c.status !== 'sending' && <Button variant="primary" icon="arrow" loading={busy === 'start'} onClick={switchOn} disabled={!mailReady || !f.subject.trim() || !f.body.trim()}>Switch on</Button>}
+          {!auto && editable && <Button variant="primary" icon="arrow" loading={busy === 'start'} onClick={start} disabled={!mailReady || !count || !f.subject.trim() || !f.body.trim()}>{c?.status === 'paused' ? 'Resume sending' : 'Start sending'}</Button>}
           {c?.status === 'sending' && <Button loading={busy === 'pause'} onClick={() => action('pause', 'Paused')}>Pause</Button>}
-          {['sending', 'paused'].includes(c?.status) && <Button variant="danger" onClick={stop}>Stop</Button>}
-          {c && ['draft', 'done', 'cancelled'].includes(c.status) && <Button variant="ghost" icon="trash" onClick={remove}>Delete</Button>}
+          {!auto && ['sending', 'paused'].includes(c?.status) && <Button variant="danger" onClick={stop}>Stop</Button>}
+          {c && !auto && ['draft', 'done', 'cancelled'].includes(c.status) && <Button variant="ghost" icon="trash" onClick={remove}>Delete</Button>}
         </>}
       />
       {mailReady === false && <MailNotReady user={user} />}
@@ -252,6 +260,13 @@ export default function CampaignEdit() {
         </div>
 
         <div className="grid content-start gap-6">
+          {auto && (
+            <Card title="How the welcome series works">
+              <p className="text-[13px] leading-[1.6] text-[#3b4a5e]">Sent automatically to each person who subscribes on the website and confirms by email: the first email at once, then each follow-up the set number of days later. It goes only to newsletter subscribers who asked for it, and every email has an unsubscribe link.</p>
+              <p className="mt-3 text-[13px] leading-[1.6] text-[#3b4a5e]">Status: <b>{c.status === 'sending' ? 'On' : 'Off'}</b>. {c.status === 'sending' ? 'Pause it to stop new people joining; changes you save apply to emails not yet sent.' : 'Check the text, send yourself a test, then press Switch on.'}</p>
+            </Card>
+          )}
+          {!auto && <>
           <Card title="Who gets it">
             <fieldset disabled={!editable}>
               <p className="mb-3 text-[13px] text-[#66758a]">{f.audience.tags.length ? 'Subscribed contacts with any of these tags:' : 'Every subscribed contact. Pick tags to narrow it down:'}</p>
@@ -273,6 +288,7 @@ export default function CampaignEdit() {
             </fieldset>
             <p className="mt-3 text-[13px] text-[#66758a]">Emails go out {hours(c || settings)}{(c || settings)?.workHours ? ', so they arrive while people are at work' : ''}. Change this in Settings → Email sending.</p>
           </Card>
+          </>}
           <SpamCheck subject={shown.subject} body={shown.body} />
           <Card title="Preview" actions={preview && <span className="truncate text-[12px] text-[#66758a]">as {preview.to}</span>}>
             {f.followups.length > 0 && <div className="mb-3"><Tabs value={String(step)} onChange={(v) => setPstep(Number(v))} items={[0, ...f.followups.map((_, i) => i + 1)].map((n) => [String(n), n ? `Follow-up ${n}` : 'First email'])} /></div>}

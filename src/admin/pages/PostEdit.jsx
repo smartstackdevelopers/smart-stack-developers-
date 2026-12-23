@@ -1,10 +1,11 @@
 import { SERVICES } from '../../data/content';
 import { EditorFrame, FaqField, ImageField, ListField, SearchPreview, TextEditor, useRecord } from '../editing';
+import { SeoHelper, ShareKit } from '../postTools';
 import { Button, Card, Input, Select, TextArea, Toggle } from '../ui';
 
 const BLANK = {
   title: '', slug: '', kicker: 'Buyer Guide', topic: '', excerpt: '', cover: null, tags: [], service: null,
-  seo_title: '', seo_desc: '', body: '', faqs: [], status: 'draft', featured: false, published_at: null,
+  seo_title: '', seo_desc: '', body: '', faqs: [], status: 'draft', featured: false, published_at: null, focus_kw: '', share_image: null,
 };
 const KICKERS = ['Buyer Guide', 'Featured Guide', 'Checklist', 'Article', 'News', 'Case Study'];
 
@@ -45,7 +46,9 @@ export default function PostEdit() {
             <Input label="Link name" value={f.slug} onChange={set('slug')} error={e.slug} hint={`/insights/${f.slug || 'made-from-the-title'}`} />
           </div>
         </Card>
+        <SeoHelper f={f} set={set} />
         <Card title="Cover"><ImageField value={f.cover} onChange={set('cover')} error={e.cover} /></Card>
+        <ShareKit f={f} set={set} published={rec.saved?.status === 'published'} />
         <Card title="Organise">
           <div className="grid gap-4">
             <Select label="Label" value={f.kicker} onChange={set('kicker')} options={KICKERS} />

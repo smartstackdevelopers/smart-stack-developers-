@@ -4,6 +4,7 @@ import { db } from '../db.js';
 import { audit } from '../audit.js';
 import { requireAccess } from '../auth.js';
 import { bad, clean } from '../util.js';
+import { CALC_DEFAULTS } from '../leads.js';
 
 const DEFAULTS = {
   company: {
@@ -21,6 +22,10 @@ const DEFAULTS = {
     // no bookings on these days: England and Wales bank holidays to the end of 2027 (gov.uk), plus any days off the team adds
     closed: ['2026-12-25', '2026-12-28', '2027-01-01', '2027-03-26', '2027-03-29', '2027-05-03', '2027-05-31', '2027-08-30', '2027-12-27', '2027-12-28'],
   },
+  // the cost calculator on the website (prices in pounds; percentages as whole numbers)
+  calculator: { ...CALC_DEFAULTS },
+  // a short notice at the bottom of the website, and the WhatsApp chat button
+  site: { announce: '', announceLink: '', announceUntil: null, whatsappOn: false, whatsappNumber: '', whatsappText: 'Hello, I would like to ask about a project.' },
 };
 
 export async function getSettings() {
@@ -47,6 +52,19 @@ const FIELDS = {
     minutes: { type: 'int', min: 15, max: 120, default: 30 }, noticeHours: { type: 'int', min: 0, max: 336, default: 24 }, aheadDays: { type: 'int', min: 1, max: 90, default: 21 },
     meetingLink: { type: 'url' }, notifyEmail: { type: 'email' }, closed: { type: 'list', maxItems: 120, itemMax: 10 },
   },
+  calculator: {
+    open: { type: 'bool' },
+    ...Object.fromEntries(['website', 'shop', 'webapp', 'mobile', 'ai', 'accounts', 'payments', 'admin', 'integrations', 'languages', 'aiFeature', 'content']
+      .map((k) => [k, { type: 'int', min: 0, max: 1000000, default: CALC_DEFAULTS[k] }])),
+    sizeM: { type: 'int', min: 100, max: 1000, default: CALC_DEFAULTS.sizeM }, sizeL: { type: 'int', min: 100, max: 2000, default: CALC_DEFAULTS.sizeL },
+    customDesign: { type: 'int', min: 0, max: 200, default: CALC_DEFAULTS.customDesign }, rush: { type: 'int', min: 0, max: 200, default: CALC_DEFAULTS.rush },
+    rangeLow: { type: 'int', min: 30, max: 100, default: CALC_DEFAULTS.rangeLow }, rangeHigh: { type: 'int', min: 100, max: 400, default: CALC_DEFAULTS.rangeHigh },
+    weekly: { type: 'int', min: 500, max: 100000, default: CALC_DEFAULTS.weekly },
+  },
+  site: {
+    announce: { type: 'text', max: 160 }, announceLink: { type: 'text', max: 300 }, announceUntil: { type: 'date' },
+    whatsappOn: { type: 'bool' }, whatsappNumber: { type: 'text', max: 30 }, whatsappText: { type: 'text', max: 300 },
+  },
 };
 // extra checks a group needs beyond the field types
 const CHECKS = {
@@ -57,7 +75,24 @@ const CHECKS = {
     v.closed = [...new Set(v.closed)].sort();
     return null;
   },
+  calculator: (v) => (v.sizeL < v.sizeM ? { sizeL: 'Large should cost at least as much as medium' } : null),
+  site: (v) => {
+    if (v.announceLink && !/^\/[a-z0-9\-/#?=&]*$/i.test(v.announceLink) && !/^https:\/\/[^\s<>"]+$/i.test(v.announceLink)) return { announceLink: 'A page of this site like /book, or a full https:// link' };
+    if (v.whatsappOn && v.whatsappNumber.replace(/\D/g, '').length < 8) return { whatsappNumber: 'The WhatsApp number, with country code, like +44 7700 900000' };
+    return null;
+  },
 };
+
+/* What the website may show (no private settings) */
+export function publicSite(s) {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+  const on = s.site.announce && (!s.site.announceUntil || s.site.announceUntil >= today);
+  const wa = String(s.site.whatsappNumber || '').replace(/\D/g, '');
+  return {
+    announce: on ? s.site.announce : '', announceLink: on ? s.site.announceLink : '',
+    whatsapp: s.site.whatsappOn && wa.length >= 8 ? `https://wa.me/${wa}${s.site.whatsappText ? `?text=${encodeURIComponent(s.site.whatsappText)}` : ''}` : '',
+  };
+}
 
 export const settingsRoutes = Router();
 settingsRoutes.use(requireAccess('settings'));

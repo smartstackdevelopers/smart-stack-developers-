@@ -16,6 +16,7 @@ import { clientRoutes } from './clients.js';
 import { bookingAdmin } from './booking.js';
 import { hiringRoutes, reviewRoutes } from './hiring.js';
 import { insightsAdmin } from './insights.js';
+import { growthAdmin } from './growth.js';
 
 export const adminRoutes = Router();
 adminRoutes.use(requireAuth);
@@ -264,7 +265,7 @@ media.get('/', async (req, res) => {
   res.json({ rows: rows.map((m) => ({ ...m, url: `/api/v1/media/${m.file}` })), total, page: p, size });
 });
 media.post('/', (req, res, next) => imageUpload(req, res, (err) => (err ? next(new HttpError(422, err.code === 'LIMIT_FILE_SIZE' ? 'Images must be under 8 MB' : 'Upload failed')) : next())), async (req, res) => {
-  const f = await saveImage(req.file);
+  const f = await saveImage(req.file, { jpeg: req.query.format === 'jpeg' });
   const original = String(req.file.originalname || 'image').replace(/[^\w .()-]/g, '_').slice(0, 120);
   const row = await db.one('INSERT INTO media (file, original_name, mime, size, width, height, uploaded_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',
     [f.file, original, f.mime, f.size, f.width, f.height, req.user.id]);
@@ -361,6 +362,7 @@ adminRoutes.get('/audit', requireAccess('audit'), async (req, res) => {
 });
 
 adminRoutes.use('/settings', settingsRoutes);
+adminRoutes.use(growthAdmin); // /landing, /events, /estimates, /lead-sources, /clients/:id/referrals
 adminRoutes.use(clientRoutes); // /clients, /quotes, /invoices
 adminRoutes.use('/bookings', bookingAdmin);
 adminRoutes.use('/hiring', hiringRoutes);

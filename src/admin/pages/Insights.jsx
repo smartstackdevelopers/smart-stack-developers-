@@ -19,6 +19,10 @@ export function Analytics() {
           <div className="grid content-start gap-6">
             <Card title="Where visitors came from"><HBars color="#7fb6f1" items={data.refs.map((r) => ({ label: r.host, n: r.n }))} /><p className="mt-3 text-[12px] text-[#98a4b3]">Direct visits and your own pages are not listed.</p></Card>
             <Card title="Devices"><HBars color="#0d3f8a" items={data.devices.map((d) => ({ label: d.device, n: d.n }))} /></Card>
+            <Card title="Buttons pressed">
+              {data.actions?.length ? <HBars color="#1b7a43" items={data.actions.map((a) => ({ label: a.label, n: a.n }))} />
+                : <p className="text-[13px] text-[#66758a]">Nothing yet. WhatsApp, the notice bar, phone and email taps, the cost calculator and case study PDFs are counted here.</p>}
+            </Card>
           </div>
         </div>
       )}

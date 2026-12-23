@@ -116,6 +116,9 @@ export const JOBS = snapshot.jobs;
 export const SITE_SETTINGS = snapshot.settings;
 // Privacy / Cookie / Security texts edited in the admin (empty = the default in legal.js)
 export const LEGAL = snapshot.legal || {};
+// service + city pages and events, written in the admin
+export const LANDING = snapshot.landing || [];
+export const EVENTS = snapshot.events || [];
 // which service each project tag belongs to, to link projects and services both ways
 const TAG_SERVICE = {
   Website: 'web', 'Content Architecture': 'web', 'Product UX': 'web', Accessibility: 'web', 'Booking UX': 'web', 'Resident UX': 'web',

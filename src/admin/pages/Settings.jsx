@@ -13,9 +13,10 @@ function Group({ title, sub, keyName, initial, children, className = '' }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => setF(initial), [initial]);
   const set = (k) => (v) => setF((o) => ({ ...o, [k]: v && v.target ? v.target.value : v }));
+  if (!f) return null;
   async function save() {
     setBusy(true); setErr({});
-    try { const r = await put(`/settings/${keyName}`, f); setF(r[keyName]); toast(`${title} saved`); } catch (e) { setErr(e.fields); toast(e.message, 'error'); } finally { setBusy(false); }
+    try { const r = await put(`/settings/${keyName}`, f); setF(r[keyName]); toast(`${title} saved`); } catch (e) { setErr(e.fields || {}); toast(e.message, 'error'); } finally { setBusy(false); }
   }
   return (
     <Card title={title} className={className} actions={<Button size="sm" variant="primary" loading={busy} onClick={save}>Save</Button>}>
@@ -216,6 +217,40 @@ export default function Settings() {
               <TextArea className="sm:col-span-2" label="Closed days" rows={4} value={(f.closed || []).join('\n')} error={e.closed}
                 onChange={(x) => set('closed')(x.target.value.split(/\r?\n/))} hint="One date per line (2027-12-24). UK bank holidays to the end of 2027 are already listed; add holidays and days off." />
               <Input className="sm:col-span-2" label="Tell this email about new bookings" type="email" value={f.notifyEmail} onChange={set('notifyEmail')} error={e.notifyEmail} hint="Empty = the company email. Each booking also appears in Bookings and the sales pipeline." />
+            </div>
+          )}
+        </Group>
+        <Group title="Cost calculator prices" keyName="calculator" initial={data.calculator} className="xl:col-span-2"
+          sub="The website's cost calculator uses these numbers (pounds, excluding VAT). Check them before sharing the calculator: visitors see the range straight away.">
+          {(f, set, e) => {
+            const num = (k, label, hint) => <Input key={k} label={label} type="number" min={0} value={f[k]} onChange={(x) => set(k)(x.target.value === '' ? '' : Number(x.target.value))} error={e[k]} hint={hint} />;
+            return (
+              <div className="grid gap-5">
+                <Toggle label="Calculator on" hint="Off = the page asks people to use the contact form" checked={f.open} onChange={set('open')} />
+                <div><p className="mb-2 text-[13px] font-bold text-[#1d2b3f]">Starting price of a small project (£)</p>
+                  <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">{[['website', 'Business website'], ['shop', 'Online shop'], ['webapp', 'Web app / software'], ['mobile', 'Mobile app'], ['ai', 'AI automation']].map(([k, l]) => num(k, l))}</div></div>
+                <div><p className="mb-2 text-[13px] font-bold text-[#1d2b3f]">Extras, added to the price (£)</p>
+                  <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-4">{[['accounts', 'User accounts'], ['payments', 'Online payments'], ['admin', 'Admin dashboard'], ['integrations', 'Connections to other systems'], ['languages', 'More languages'], ['aiFeature', 'AI features'], ['content', 'Copywriting and SEO']].map(([k, l]) => num(k, l))}</div></div>
+                <div><p className="mb-2 text-[13px] font-bold text-[#1d2b3f]">Sizes and options (% of the price)</p>
+                  <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                    {num('sizeM', 'Medium size', '170 = 1.7 × small')}{num('sizeL', 'Large size')}{num('customDesign', 'Custom design adds', '25 = +25%')}{num('rush', 'Urgent adds')}
+                    {num('rangeLow', 'Range from', '85 = shows 85% of the sum…')}{num('rangeHigh', 'Range to', '…up to 130%')}{num('weekly', 'Work per week (£)', 'Sets the timeline: price ÷ this = weeks')}
+                  </div></div>
+              </div>
+            );
+          }}
+        </Group>
+        <Group title="Website notice and WhatsApp" keyName="site" initial={data.site} sub="A short notice at the bottom of every page, and a WhatsApp chat button. Presses are counted in Website analytics.">
+          {(f, set, e) => (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input className="sm:col-span-2" label="Notice" value={f.announce} onChange={set('announce')} error={e.announce} max={160} placeholder="e.g. Free 30-minute AI check-up for UK firms this month" hint="Empty = no notice. Visitors can close it." />
+              <Input label="Notice link" value={f.announceLink} onChange={set('announceLink')} error={e.announceLink} placeholder="/book or https://…" />
+              <Input label="Show until (optional)" type="date" value={f.announceUntil || ''} onChange={(x) => set('announceUntil')(x.target.value || null)} error={e.announceUntil} hint="Hidden after this day" />
+              <div className="sm:col-span-2 border-t border-[#eef1f5] pt-4"><Toggle label="WhatsApp button" hint="A green chat button at the bottom right of the website" checked={f.whatsappOn} onChange={set('whatsappOn')} /></div>
+              {f.whatsappOn && <>
+                <Input label="WhatsApp number" value={f.whatsappNumber} onChange={set('whatsappNumber')} error={e.whatsappNumber} placeholder="+44 7729 871236" hint="With country code. The number must have WhatsApp." />
+                <Input label="First message (filled in for them)" value={f.whatsappText} onChange={set('whatsappText')} error={e.whatsappText} max={300} />
+              </>}
             </div>
           )}
         </Group>

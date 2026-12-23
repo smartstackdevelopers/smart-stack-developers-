@@ -7,6 +7,7 @@ import { del, download, post, put, upload } from '../api';
 import { can } from '../roles';
 import { Badge, Button, Card, Empty, Input, LoadError, Modal, Pager, PageHeader, SearchBox, Select, Spinner, Table, TextArea, Toggle, fmtDate, timeAgo, useConfirm, useLoad, useToast } from '../ui';
 import { copy, money } from './Billing';
+import { ReferralCard } from './Growth';
 
 const BLANK = { name: '', company: '', email: '', phone: '', address: '', vat_number: '', notes: '' };
 function ClientForm({ value, onChange, err }) {
@@ -236,6 +237,7 @@ export function ClientDetail() {
               </>}
             </div>
           </Card>
+          <ReferralCard clientId={id} />
           <Card title="Details" actions={!edit && <Button size="sm" variant="ghost" icon="edit" onClick={() => { setEdit({ ...BLANK, ...Object.fromEntries(Object.keys(BLANK).map((k) => [k, c[k] || ''])) }); setErr({}); }}>Edit</Button>}>
             {edit ? (
               <div className="grid gap-4"><ClientForm value={edit} onChange={setEdit} err={err} />

@@ -8,7 +8,7 @@ import { CO, SERVICES } from '../data/content';
 
 const COLS = [
   ['Services', SERVICES.map((s) => [s.short, `/services/${s.id}`])],
-  ['Studio', [['Work', '/success-stories'], ['About', '/about'], ['How We Work', '/how-we-work'], ['Insights', '/insights'], ['Contact', '/contact'], ['Join the Network', '/careers']]],
+  ['Studio', [['Work', '/success-stories'], ['About', '/about'], ['How We Work', '/how-we-work'], ['Insights', '/insights'], ['Events', '/events'], ['Cost Calculator', '/cost-calculator'], ['Contact', '/contact'], ['Join the Network', '/careers']]],
 ];
 
 export default function Footer() {

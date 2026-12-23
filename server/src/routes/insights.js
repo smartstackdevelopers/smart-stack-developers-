@@ -12,6 +12,13 @@ const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|headless
 const hitLimit = limiter(240, 10 * 60 * 1000);
 let lastSweep = '';
 const ukDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+// the actions the website counts, and how the admin names them
+export const EVENT_NAMES = {
+  whatsapp: 'WhatsApp button', announce: 'Notice bar link', calc_start: 'Calculator started', calc_done: 'Calculator: price shown',
+  estimate_sent: 'Calculator: estimate requested', phone: 'Phone number tapped', email: 'Email address tapped', share: 'Share buttons',
+  case_pdf: 'Case study PDF', event_signup: 'Event registration',
+};
+const EVENTS = new Set(Object.keys(EVENT_NAMES));
 
 // one page view: daily totals only. Unique visitors use a hash with a secret that changes
 // every day, kept for two days, so a visitor cannot be followed from day to day.
@@ -22,6 +29,13 @@ insightsPublic.post('/hit', async (req, res) => {
   // through the website the visitor's address arrives from Vercel (the VPS is only reachable with its key)
   const ip = String(req.get('x-vercel-forwarded-for') || req.get('x-real-ip') || clientIp(req)).split(',')[0].trim().slice(0, 64);
   if (!hitLimit(ip)) return;
+  // a counted action (a button pressed), not a page view
+  if (req.body?.event) {
+    const name = String(req.body.event);
+    if (!EVENTS.has(name)) return;
+    await db.query('INSERT INTO page_events (day, name, n) VALUES ($1, $2, 1) ON CONFLICT (day, name) DO UPDATE SET n = page_events.n + 1', [ukDay(), name]).catch((e) => console.error('[hit]', e.message));
+    return;
+  }
   const path = String(req.body?.path || '').split(/[?#]/)[0].slice(0, 120);
   if (!/^\/[a-z0-9\-/]*$/i.test(path) || path.startsWith('/admin')) return;
   const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
@@ -55,12 +69,13 @@ export const insightsAdmin = Router();
 insightsAdmin.get('/analytics', requireAccess('analytics'), async (req, res) => {
   const days = Math.min(365, Math.max(7, Number(req.query.days) || 30));
   const since = `CURRENT_DATE - ${days - 1}`;
-  const [views, visitors, pages, refs, devices] = await Promise.all([
+  const [views, visitors, pages, refs, devices, actions] = await Promise.all([
     db.rows(`SELECT day::text AS day, sum(views)::int AS n FROM page_views WHERE day >= ${since} GROUP BY day ORDER BY day`),
     db.rows(`SELECT day::text AS day, visitors AS n FROM visit_days WHERE day >= ${since} ORDER BY day`),
     db.rows(`SELECT path, sum(views)::int AS n FROM page_views WHERE day >= ${since} GROUP BY path ORDER BY n DESC LIMIT 20`),
     db.rows(`SELECT host, sum(views)::int AS n FROM page_referrers WHERE day >= ${since} GROUP BY host ORDER BY n DESC LIMIT 15`),
     db.rows(`SELECT device, sum(views)::int AS n FROM page_devices WHERE day >= ${since} GROUP BY device ORDER BY n DESC`),
+    db.rows(`SELECT name, sum(n)::int AS n FROM page_events WHERE day >= ${since} GROUP BY name ORDER BY n DESC`),
   ]);
   // every day in the range, so the chart has no gaps
   const fill = (rows) => {
@@ -71,7 +86,8 @@ insightsAdmin.get('/analytics', requireAccess('analytics'), async (req, res) => 
     });
   };
   const sum = (rows) => rows.reduce((n, r) => n + r.n, 0);
-  res.json({ days, views: fill(views), visitors: fill(visitors), totals: { views: sum(views), visitors: sum(visitors) }, pages, refs, devices });
+  res.json({ days, views: fill(views), visitors: fill(visitors), totals: { views: sum(views), visitors: sum(visitors) }, pages, refs, devices,
+    actions: actions.map((a) => ({ ...a, label: EVENT_NAMES[a.name] || a.name })) });
 });
 
 /* SEO checker: reads the sitemap and checks every page like a search engine would */

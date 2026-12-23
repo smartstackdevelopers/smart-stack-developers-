@@ -2,10 +2,10 @@
    (so the pre-rendered HTML and the first browser render match), then swap in the
    latest published version once it arrives. */
 import { useEffect, useState } from 'react';
-import { INSIGHTS, JOBS, LEGAL, SITE_SETTINGS, STORIES } from './content';
+import { EVENTS, INSIGHTS, JOBS, LANDING, LEGAL, SITE_SETTINGS, STORIES } from './content';
 
 export const API = '/api/v1';
-const BASE = { posts: INSIGHTS, projects: STORIES, jobs: JOBS };
+const BASE = { posts: INSIGHTS, projects: STORIES, jobs: JOBS, landing: LANDING, events: EVENTS };
 const cache = new Map();
 
 function load(path) {

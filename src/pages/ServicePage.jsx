@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import Accordion from '../components/Accordion';
+import CityLinks from '../components/CityLinks';
 import Icon from '../components/Icon';
 import Proposal from '../components/Proposal';
 import { Crumbs, Rich } from '../components/Rich';
@@ -101,6 +102,7 @@ export default function ServicePage() {
               </ul>
             </div>
           )}
+          <CityLinks service={id} />
         </div>
       </section>
 

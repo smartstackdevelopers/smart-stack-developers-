@@ -120,6 +120,21 @@
 .tint::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #0a1940; mix-blend-mode: color; transition: opacity .45s; }
 .group:hover .tint::after, .group:focus-within .tint::after { opacity: 0; }
 
+/* Printing a page (case studies have a "Download PDF" button that prints): plain white pages,
+   dark text, no menus, forms or floating buttons */
+@media print {
+  @page { margin: 14mm; }
+  header, footer, #proposal, iframe, video, .no-print, [aria-label="Back to top"], [aria-label="Notice"], [aria-label="Chat with us on WhatsApp"] { display: none !important; }
+  body { background: #fff !important; }
+  .bg-navy, .bg-soft, .bg-band { background: #fff !important; }
+  .bg-navy, .bg-navy * { color: #05193b !important; }
+  section { padding-top: 12px !important; padding-bottom: 12px !important; break-inside: auto; }
+  li, dl > div, img { break-inside: avoid; }
+  .enter, .enter-fade { opacity: 1 !important; animation: none !important; }
+  .shadow-card { box-shadow: none !important; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 11px; color: #637680; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .enter, .enter-fade { opacity: 1; }

@@ -1,6 +1,6 @@
 /* Page titles, descriptions and structured data for every route.
    The same function feeds the pre-rendered HTML (build time) and the browser (page changes). */
-import { CO, INSIGHTS, JOBS, SERVICES, STORIES, U } from './data/content';
+import { CO, EVENTS, INSIGHTS, JOBS, LANDING, SERVICES, STORIES, U } from './data/content';
 import { SERVICE_DETAILS } from './data/details';
 import BODIES from './data/bodies.json';
 import { LEGAL_PAGES } from './data/legal';
@@ -61,10 +61,14 @@ const PAGES = {
     `Tell us about your project. A senior engineer replies within one business day. Call ${CO.phone} or email ${CO.email}. 86-90 Paul Street, London.`],
   '/book': ['Book a Free 30-Minute Strategy Call' + brand,
     'Pick a time that suits you for a free 30-minute call with a senior engineer. Talk through your website, software or AI project, with no obligation.'],
+  '/cost-calculator': ['Project Cost Calculator: Websites, Apps and AI' + brand,
+    'See a rough price range and timeline for a website, online shop, web app, mobile app or AI automation in about two minutes. Free, with no sign-up.'],
+  '/events': ['Events and Webinars on Websites, Software and AI' + brand,
+    'Free, practical webinars and events on websites, custom software and AI automation for growing businesses, from a London delivery studio.'],
   ...Object.fromEntries(Object.values(LEGAL_PAGES).map((p) => [p.path, [p.title + brand, p.seo]])),
 };
 
-const NAMES = { '/about': 'About', '/how-we-work': 'How We Work', '/what-we-do': 'What We Do', '/success-stories': 'Success Stories', '/insights': 'Insights', '/careers': 'Careers', '/contact': 'Contact', '/book': 'Book a Call', ...Object.fromEntries(Object.values(LEGAL_PAGES).map((p) => [p.path, p.title])) };
+const NAMES = { '/about': 'About', '/how-we-work': 'How We Work', '/what-we-do': 'What We Do', '/success-stories': 'Success Stories', '/insights': 'Insights', '/careers': 'Careers', '/contact': 'Contact', '/book': 'Book a Call', '/cost-calculator': 'Cost Calculator', '/events': 'Events', ...Object.fromEntries(Object.values(LEGAL_PAGES).map((p) => [p.path, p.title])) };
 
 /** Every address that gets its own pre-rendered page. */
 export function allRoutes() {
@@ -74,6 +78,8 @@ export function allRoutes() {
     ...STORIES.map((s) => `/success-stories/${s.slug}`),
     ...INSIGHTS.map((a) => `/insights/${a.slug}`),
     ...JOBS.map((j) => `/careers/${j.slug}`),
+    ...LANDING.map((l) => `/locations/${l.slug}`),
+    ...EVENTS.map((e) => `/events/${e.slug}`),
   ];
 }
 
@@ -114,9 +120,10 @@ export function seoFor(pathname) {
     const b = BODIES[m[1]];
     if (a && b) {
       return {
-        title: b.seoTitle.includes('|') ? b.seoTitle : b.seoTitle + brand, desc: b.desc, path, image: U(a.img, 1200), type: 'article', published: iso(a.date),
+        // the share picture made in the admin (title + logo) when there is one, else the cover photo
+        title: b.seoTitle.includes('|') ? b.seoTitle : b.seoTitle + brand, desc: b.desc, path, image: b.share || U(a.img, 1200), type: 'article', published: iso(a.date),
         ld: [
-          { '@type': 'Article', headline: a.t, description: b.desc, image: [U(a.img, 1200)], datePublished: iso(a.date), dateModified: b.updated || iso(a.date), inLanguage: 'en-GB',
+          { '@type': 'Article', headline: a.t, description: b.desc, image: [abs(U(a.img, 1200)), ...(b.share ? [abs(b.share)] : [])], datePublished: iso(a.date), dateModified: b.updated || iso(a.date), inLanguage: 'en-GB',
             author: { '@id': ORG_ID }, publisher: { '@id': ORG_ID }, mainEntityOfPage: `${SITE}${path}`, keywords: a.tags.join(', '), articleSection: a.tp },
           crumbs([home, ['Insights', '/insights'], [a.tp, path]]),
           faqPage(b.faqs),
@@ -159,9 +166,48 @@ export function seoFor(pathname) {
     }
   }
 
+  m = path.match(/^\/locations\/([^/]+)$/);
+  if (m) {
+    const l = LANDING.find((x) => x.slug === m[1]);
+    if (l) {
+      const s = SERVICES.find((x) => x.id === l.svc);
+      return {
+        title: l.seoTitle.includes('|') ? l.seoTitle : l.seoTitle + brand, desc: l.desc, path, image: l.img ? U(l.img, 1200) : OG, type: 'website',
+        ld: [
+          { '@type': 'Service', name: l.t, serviceType: s?.t || l.t, description: l.desc, url: `${SITE}${path}`, provider: { '@id': ORG_ID },
+            ...(l.city ? { areaServed: { '@type': 'City', name: l.city } } : {}) },
+          crumbs([home, ...(s ? [[s.short, `/services/${s.id}`]] : []), [l.city || l.t, path]]),
+          faqPage(l.faqs),
+          org,
+        ].filter(Boolean),
+      };
+    }
+  }
+
+  m = path.match(/^\/events\/([^/]+)$/);
+  if (m) {
+    const e = EVENTS.find((x) => x.slug === m[1]);
+    if (e) {
+      const online = /online|zoom|teams|meet|webinar/i.test(e.place);
+      return {
+        title: `${e.t} (Free Event)${brand}`, desc: (e.d || `${e.t}, a free event from ${CO.name}.`).slice(0, 300), path, image: e.img ? U(e.img, 1200) : OG, type: 'website',
+        ld: [
+          { '@type': 'Event', name: e.t, description: e.d || e.t, startDate: e.at, endDate: new Date(new Date(e.at).getTime() + (e.minutes || 60) * 60000).toISOString(),
+            eventStatus: e.cancelled ? 'https://schema.org/EventCancelled' : 'https://schema.org/EventScheduled',
+            eventAttendanceMode: online ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode',
+            location: online ? { '@type': 'VirtualLocation', url: `${SITE}${path}` } : { '@type': 'Place', name: e.place, address: e.place },
+            ...(e.img ? { image: [abs(U(e.img, 1200))] } : {}),
+            organizer: { '@id': ORG_ID, name: CO.name, url: `${SITE}/` },
+            offers: { '@type': 'Offer', price: 0, priceCurrency: 'GBP', availability: 'https://schema.org/InStock', url: `${SITE}${path}` } },
+          crumbs([home, ['Events', '/events'], [e.t, path]]),
+        ],
+      };
+    }
+  }
+
   // added in the admin after the last build: the page itself loads it, search engines get it after the next build
-  m = path.match(/^\/(insights|success-stories|careers)\/[^/]+$/);
-  if (m) return { title: NAMES[`/${m[1]}`] + brand, desc: PAGES[`/${m[1]}`][1], path, image: OG, type: 'website', ld: [], noindex: true };
+  m = path.match(/^\/(insights|success-stories|careers|events|locations)\/[^/]+$/);
+  if (m) return { title: (NAMES[`/${m[1]}`] || 'Where We Work') + brand, desc: (PAGES[`/${m[1]}`] || PAGES['/'])[1], path, image: OG, type: 'website', ld: [], noindex: true };
 
   return { title: 'Page Not Found' + brand, desc: 'The page you are looking for does not exist or has moved.', path, image: OG, type: 'website', ld: [], noindex: true };
 }

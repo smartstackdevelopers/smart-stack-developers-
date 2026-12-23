@@ -32,12 +32,13 @@ const hits = new Map();
 // The admin API on the VPS. Locally it is the API started with `npm run dev` in server/.
 const ADMIN_API = (process.env.ADMIN_API_URL || (process.env.VERCEL ? 'https://srv2246269.hstgr.cloud:8443/api/v1' : 'http://127.0.0.1:4300/api/v1')).replace(/\/+$/, '');
 
-async function saveToAdmin(d, ip) {
+// visit = where the visitor came from (utm tags, referral code, referring site); the API checks it
+async function saveToAdmin(d, ip, visit = {}) {
   try {
     const r = await fetch(`${ADMIN_API}/public/enquiries`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Client-IP': ip || '' },
-      body: JSON.stringify({ ...d, phone: `${d.cc} ${d.phone}`.trim() }),
+      body: JSON.stringify({ ...d, phone: `${d.cc} ${d.phone}`.trim(), visit }),
       signal: AbortSignal.timeout(5000),
     });
     if (!r.ok) console.error('[contact] admin API refused the enquiry:', r.status);
@@ -128,7 +129,10 @@ export default async function handler(req, res) {
 
   // Save the enquiry in the admin (Enquiries section). If that works, the visitor sees
   // success even when the email below fails, because the team can still see it.
-  const saved = await saveToAdmin(d, ip);
+  const visit = body.visit && typeof body.visit === 'object' && !Array.isArray(body.visit)
+    ? Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'ref', 'referrer', 'landing'].map((k) => [k, line(body.visit[k], 300)]))
+    : {};
+  const saved = await saveToAdmin(d, ip, visit);
   const fail = (status, body) => (saved ? send(res, 200, { ok: true }) : send(res, status, body));
 
   const { SMTP_USER, SMTP_PASS } = process.env;

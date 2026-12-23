@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Reveal } from './motion';
 import { CO } from '../data/content';
+import { visit } from '../data/visit';
 
 const STEPS = [
   ['Strategy Call', 'Thirty minutes with a senior engineer. Clear scope, honest advice, and a plan you can act on, whether we build it or not.'],
@@ -45,7 +46,7 @@ export default function Proposal() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: v('name'), email: v('email'), cc: v('cc'), phone: v('phone'), service: v('service'), budget: v('budget'),
-          message: msg.trim(), nda: f.get('nda') === 'on', website: v('website'), page: pathname, t: Date.now() - openedAt.current,
+          message: msg.trim(), nda: f.get('nda') === 'on', website: v('website'), page: pathname, t: Date.now() - openedAt.current, visit: visit(),
         }),
       });
       const data = await r.json().catch(() => ({}));

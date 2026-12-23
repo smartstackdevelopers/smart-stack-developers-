@@ -5,6 +5,7 @@ import { Crumbs } from '../components/Rich';
 import { Badge } from '../components/ui';
 import { CO } from '../data/content';
 import { API } from '../data/live';
+import { visit } from '../data/visit';
 
 const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const longDay = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -49,7 +50,7 @@ export default function BookPage() {
     if (Object.keys(bad).length || !slot) return;
     setBusy(true);
     try {
-      const r = await fetch(`${API}/public/bookings`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...f, start: slot.start }) });
+      const r = await fetch(`${API}/public/bookings`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...f, start: slot.start, visit: visit() }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
         setErr(d.fields || { form: d.error || 'Something went wrong. Please try again.' });
@@ -145,7 +146,8 @@ export default function BookPage() {
                 </li>
               ))}
             </ol>
-            <p className="mt-6 border-t border-line pt-5 font-body text-[14px] leading-6 text-[#3d4f63]">Rather write? <Link to="/contact" className="font-semibold text-accent">Send a message</Link> or email <a className="text-accent" href={`mailto:${CO.email}`}>{CO.email}</a>.</p>
+            <p className="mt-6 border-t border-line pt-5 font-body text-[14px] leading-6 text-[#3d4f63]">Want a rough price first? <Link to="/cost-calculator" className="font-semibold text-accent">Try the cost calculator</Link>.</p>
+            <p className="mt-3 font-body text-[14px] leading-6 text-[#3d4f63]">Rather write? <Link to="/contact" className="font-semibold text-accent">Send a message</Link> or email <a className="text-accent" href={`mailto:${CO.email}`}>{CO.email}</a>.</p>
           </aside>
         </div>
       </section>

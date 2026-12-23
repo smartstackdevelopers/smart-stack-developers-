@@ -276,7 +276,7 @@ const load = async (req) => {
 mk.get('/campaigns', async (req, res) => {
   const { page: p, size, offset } = page(req.query);
   const total = Number((await db.one('SELECT count(*)::int AS n FROM campaigns')).n);
-  const rows = await db.rows(`SELECT campaigns.*, ${COUNTS} FROM campaigns ORDER BY created_at DESC LIMIT $1 OFFSET $2`, [size, offset]);
+  const rows = await db.rows(`SELECT campaigns.*, ${COUNTS} FROM campaigns ORDER BY (automation IS NOT NULL) DESC, created_at DESC LIMIT $1 OFFSET $2`, [size, offset]);
   const m = await getMailSettings();
   res.json({ rows, total, page: p, size, mailReady: m.ready, sentToday: await sentToday(), dailyLimit: m.dailyLimit, gapSeconds: m.gapSeconds,
     workHours: m.workHours !== false, workStart: m.workStart, workEnd: m.workEnd });
@@ -292,7 +292,8 @@ mk.post('/campaigns', async (req, res) => {
 });
 mk.put('/campaigns/:id', async (req, res) => {
   const old = await load(req);
-  if (!['draft', 'paused'].includes(old.status)) throw bad('Only a draft or paused campaign can be edited');
+  // an automatic series can be improved while it runs: each email is read when it is sent
+  if (!old.automation && !['draft', 'paused'].includes(old.status)) throw bad('Only a draft or paused campaign can be edited');
   const d = clean(req.body, CAMPAIGN_FIELDS);
   await db.query('UPDATE campaigns SET name = $2, subject = $3, body = $4, audience = $5, followups = $6, send_at = $7, updated_at = now() WHERE id = $1',
     [old.id, d.name, d.subject, d.body, JSON.stringify(audienceIn(req.body)), JSON.stringify(followupsIn(req.body)), sendAtIn(req.body)]);
@@ -326,11 +327,12 @@ mk.post('/campaigns/:id/start', async (req, res) => {
   try { await verifyMail(m); } catch (e) { throw mailError(e, m); }
   // emails that failed only because of the old sign-in problem get another go
   const retry = await db.query("UPDATE campaign_sends SET status = 'queued', error = NULL WHERE campaign_id = $1 AND status = 'failed' AND (error LIKE '535%' OR error ILIKE '%invalid login%' OR error ILIKE '%ECONN%' OR error ILIKE '%ETIMEDOUT%') RETURNING id", [c.id]);
-  const added = await queueCampaign(c);
+  // the welcome series only goes to people who subscribe from now on: switching it on queues nobody
+  const added = c.automation ? 0 : await queueCampaign(c);
   const queued = Number(c.queued) + retry.rows.length + added;
-  if (!queued) throw bad('Nobody to send to: no subscribed contacts match this audience');
+  if (!queued && !c.automation) throw bad('Nobody to send to: no subscribed contacts match this audience');
   await db.query("UPDATE campaigns SET status = 'sending', started_at = coalesce(started_at, now()), updated_at = now() WHERE id = $1", [c.id]);
-  await audit(req, 'update', 'campaign', c.id, `Started campaign "${c.name}" (${queued} emails queued)`);
+  await audit(req, 'update', 'campaign', c.id, c.automation ? `Switched on "${c.name}"` : `Started campaign "${c.name}" (${queued} emails queued)`);
   res.json(await campaignOut(await load(req)));
 });
 mk.post('/campaigns/:id/pause', async (req, res) => {
@@ -342,6 +344,7 @@ mk.post('/campaigns/:id/pause', async (req, res) => {
 });
 mk.post('/campaigns/:id/cancel', async (req, res) => {
   const c = await load(req);
+  if (c.automation) throw bad('Pause the welcome series instead: it cannot be stopped for good');
   if (!['sending', 'paused'].includes(c.status)) throw bad('Only a sending or paused campaign can be stopped');
   await db.query("UPDATE campaign_sends SET status = 'skipped', error = 'Campaign stopped' WHERE campaign_id = $1 AND status = 'queued'", [c.id]);
   await db.query("UPDATE campaigns SET status = 'cancelled', finished_at = now(), updated_at = now() WHERE id = $1", [c.id]);
@@ -378,6 +381,7 @@ mk.get('/stats', async (_req, res) => {
 });
 mk.delete('/campaigns/:id', async (req, res) => {
   const c = await load(req);
+  if (c.automation) throw bad('The welcome series cannot be deleted. Pause it if you do not want it.');
   if (['sending', 'paused'].includes(c.status)) throw bad('Stop the campaign before deleting it');
   await db.query('DELETE FROM campaigns WHERE id = $1', [c.id]);
   await audit(req, 'delete', 'campaign', c.id, `Deleted campaign "${c.name}"`);

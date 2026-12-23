@@ -22,6 +22,8 @@ export const POST_FIELDS = {
   status: { type: 'enum', values: ['draft', 'published', 'archived'], default: 'draft' },
   featured: { type: 'bool' },
   published_at: { type: 'date' },
+  focus_kw: { type: 'text', max: 80 },
+  share_image: { type: 'image' },
 };
 
 export const PROJECT_FIELDS = {
@@ -67,7 +69,44 @@ export const postCard = (p) => ({
   slug: p.slug, t: p.title, k: p.kicker, tp: p.topic, date: humanDate(p.published_at || p.created_at), read: readTime(p.body),
   tags: p.tags, d: p.excerpt, img: p.cover, svc: p.service || undefined, featured: p.featured || undefined,
 });
-export const postFull = (p) => ({ ...postCard(p), seoTitle: p.seo_title || p.title, desc: p.seo_desc || p.excerpt, body: p.body, faqs: p.faqs, updated: isoDate(p.updated_at) });
+export const postFull = (p) => ({ ...postCard(p), seoTitle: p.seo_title || p.title, desc: p.seo_desc || p.excerpt, body: p.body, faqs: p.faqs, updated: isoDate(p.updated_at), share: p.share_image || undefined });
+
+export const LANDING_FIELDS = {
+  title: { type: 'text', max: 160, required: true },
+  slug: SLUG,
+  service: { type: 'enum', values: [null, ...SERVICE_IDS], default: null },
+  city: { type: 'text', max: 60 },
+  intro: { type: 'text', max: 600 },
+  body: { type: 'long', max: 40000 },
+  faqs: { type: 'pairs' },
+  cover: { type: 'image' },
+  seo_title: { type: 'text', max: 90 },
+  seo_desc: { type: 'text', max: 200 },
+  status: { type: 'enum', values: ['draft', 'published'], default: 'draft' },
+};
+export const landingFull = (l) => ({
+  slug: l.slug, t: l.title, svc: l.service || undefined, city: l.city, intro: l.intro, body: l.body, faqs: l.faqs, img: l.cover || undefined,
+  seoTitle: l.seo_title || l.title, desc: l.seo_desc || l.intro, updated: isoDate(l.updated_at),
+});
+
+export const EVENT_FIELDS = {
+  title: { type: 'text', max: 160, required: true },
+  slug: SLUG,
+  summary: { type: 'text', max: 400 },
+  body: { type: 'long', max: 20000 },
+  starts_at: { type: 'datetime' },
+  minutes: { type: 'int', min: 15, max: 600, default: 60 },
+  place: { type: 'text', max: 160, default: 'Online' },
+  join_link: { type: 'url' },
+  capacity: { type: 'int', min: 1, max: 100000 },
+  cover: { type: 'image' },
+  status: { type: 'enum', values: ['draft', 'published', 'cancelled'], default: 'draft' },
+};
+export const eventCard = (e) => ({
+  slug: e.slug, t: e.title, d: e.summary, at: e.starts_at ? new Date(e.starts_at).toISOString() : null, minutes: e.minutes, place: e.place,
+  img: e.cover || undefined, cancelled: e.status === 'cancelled' || undefined,
+});
+export const eventFull = (e) => ({ ...eventCard(e), body: e.body });
 
 export const LIVE = 'Live client site';
 export const DEMO = 'Product demo';

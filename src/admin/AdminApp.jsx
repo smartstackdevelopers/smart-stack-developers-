@@ -36,18 +36,24 @@ const Reviews = lazy(() => import('./pages/Reviews'));
 const Analytics = lazy(() => import('./pages/Insights').then((m) => ({ default: m.Analytics })));
 const Seo = lazy(() => import('./pages/Insights').then((m) => ({ default: m.Seo })));
 const Interviews = lazy(() => import('./pages/Hiring').then((m) => ({ default: m.Interviews })));
+const growth = (name) => lazy(() => import('./pages/Growth').then((m) => ({ default: m[name] })));
+const LandingPages = growth('LandingPages');
+const LandingEdit = growth('LandingEdit');
+const EventsList = growth('EventsList');
+const EventEdit = growth('EventEdit');
+const Estimates = growth('Estimates');
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
 
 const NAV = [
   ['Overview', [['dashboard', '/admin', 'chart', 'Dashboard']]],
-  ['Sales', [['enquiries', '/admin/enquiries', 'msg', 'Enquiries'], ['enquiries', '/admin/pipeline', 'target', 'Pipeline'], ['enquiries', '/admin/bookings', 'clock', 'Bookings'],
+  ['Sales', [['enquiries', '/admin/enquiries', 'msg', 'Enquiries'], ['enquiries', '/admin/pipeline', 'target', 'Pipeline'], ['enquiries', '/admin/bookings', 'clock', 'Bookings'], ['enquiries', '/admin/estimates', 'coin', 'Calculator estimates'],
     ['clients', '/admin/clients', 'award', 'Clients'], ['clients', '/admin/quotes', 'file', 'Quotations'], ['billing', '/admin/invoices', 'coin', 'Invoices']]],
-  ['Marketing', [['marketing', '/admin/campaigns', 'mail', 'Email campaigns'], ['marketing', '/admin/contacts', 'users', 'Contacts'], ['marketing', '/admin/templates', 'file', 'Templates'],
+  ['Marketing', [['marketing', '/admin/campaigns', 'mail', 'Email campaigns'], ['marketing', '/admin/contacts', 'users', 'Contacts'], ['marketing', '/admin/templates', 'file', 'Templates'], ['marketing', '/admin/events', 'users', 'Events'],
     ['reviews', '/admin/reviews', 'star', 'Client reviews'], ['analytics', '/admin/analytics', 'chart', 'Website analytics'], ['seo', '/admin/seo', 'globe', 'SEO checker']]],
   ['Hiring', [['jobs', '/admin/jobs', 'users', 'Job posts'], ['applications', '/admin/applications', 'file', 'Applications'], ['applications', '/admin/interviews', 'clock', 'Interviews']]],
-  ['Content', [['posts', '/admin/posts', 'layers', 'Blog / Insights'], ['projects', '/admin/projects', 'star', 'Projects'], ['media', '/admin/media', 'image', 'Media library']]],
+  ['Content', [['posts', '/admin/posts', 'layers', 'Blog / Insights'], ['projects', '/admin/projects', 'star', 'Projects'], ['posts', '/admin/landing', 'pin', 'City pages'], ['media', '/admin/media', 'image', 'Media library']]],
   ['Administration', [['users', '/admin/users', 'user', 'Team & roles'], ['audit', '/admin/audit', 'clock', 'Activity log'], ['settings', '/admin/settings', 'shield', 'Settings']]],
 ];
 
@@ -203,6 +209,11 @@ export default function AdminApp() {
               <Route path="enquiries" element={<Guard section="enquiries"><Enquiries /></Guard>} />
               <Route path="pipeline" element={<Guard section="enquiries"><Pipeline /></Guard>} />
               <Route path="bookings" element={<Guard section="enquiries"><Bookings /></Guard>} />
+              <Route path="estimates" element={<Guard section="enquiries"><Estimates /></Guard>} />
+              <Route path="events" element={<Guard section="marketing"><EventsList /></Guard>} />
+              <Route path="events/:id" element={<Guard section="marketing"><EventEdit /></Guard>} />
+              <Route path="landing" element={<Guard section="posts"><LandingPages /></Guard>} />
+              <Route path="landing/:id" element={<Guard section="posts"><LandingEdit /></Guard>} />
               <Route path="clients" element={<Guard section="clients"><Clients /></Guard>} />
               <Route path="clients/:id" element={<Guard section="clients"><ClientDetail /></Guard>} />
               <Route path="quotes" element={<Guard section="clients"><Quotes /></Guard>} />

@@ -31,7 +31,7 @@ export function clean(body, fields, { partial = false } = {}) {
     const empty = v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
     if (empty) {
       if (f.required) { errors[key] = 'Required'; continue; }
-      out[key] = f.default !== undefined ? f.default : (['list', 'pairs'].includes(f.type) ? [] : f.type === 'bool' ? false : ['int', 'date', 'enum'].includes(f.type) ? null : '');
+      out[key] = f.default !== undefined ? f.default : (['list', 'pairs'].includes(f.type) ? [] : f.type === 'bool' ? false : ['int', 'date', 'datetime', 'enum'].includes(f.type) ? null : '');
       if (f.type === 'enum' && f.default === undefined && f.values) out[key] = f.values[0];
       continue;
     }
@@ -48,6 +48,12 @@ export function clean(body, fields, { partial = false } = {}) {
         const s = String(v).slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) errors[key] = 'Use a date like 2026-12-31';
         else out[key] = s;
+        break;
+      }
+      case 'datetime': { // a moment in time, sent by the browser as an ISO string
+        const t = new Date(String(v));
+        if (Number.isNaN(t.getTime()) || t.getFullYear() < 2000 || t.getFullYear() > 2100) errors[key] = 'Choose a date and time';
+        else out[key] = t.toISOString();
         break;
       }
       case 'email': { const s = String(v).trim(); if (!EMAIL_RE.test(s) || s.length > 254) errors[key] = 'Enter a valid email'; else out[key] = s.toLowerCase(); break; }

@@ -6,6 +6,7 @@ import { get, patch } from '../api';
 import { can } from '../roles';
 import { Card, Drawer, LoadError, PageHeader, Spinner, fmtDate, useLoad, useToast } from '../ui';
 import { Detail } from './Enquiries';
+import { LeadSources } from './Growth';
 
 const STAGES = [['new', 'New'], ['contacted', 'Contacted'], ['qualified', 'Qualified'], ['proposal', 'Proposal sent'], ['won', 'Won'], ['lost', 'Lost']];
 const money = (n) => `£${Number(n || 0).toLocaleString('en-GB')}`;
@@ -78,6 +79,7 @@ export default function Pipeline() {
           );
         })}
       </div>
+      <div className="mt-6"><LeadSources /></div>
       <Drawer open={!!open} onClose={() => { setOpen(null); reload(); }} title={open ? `Enquiry from ${open.name}` : ''}>
         {open && <Detail row={open} team={team} onChange={(r) => (r ? setOpen(r) : (setOpen(null), reload()))} onClose={() => { setOpen(null); reload(); }} canDelete={can(user, 'settings')} canClient={can(user, 'clients')} />}
       </Drawer>

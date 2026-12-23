@@ -5,6 +5,7 @@ import { audit } from '../audit.js';
 import { requireAccess } from '../auth.js';
 import { config } from '../config.js';
 import { sendMail } from '../mailer.js';
+import { leadSource } from '../leads.js';
 import { bad, clean, clientIp, HttpError, limiter, notFound, page } from '../util.js';
 import { dateTime } from '../pages.js';
 import { getSettings } from './settings.js';
@@ -93,9 +94,11 @@ bookingPublic.post('/bookings', async (req, res) => {
     throw e;
   }
   // every call also shows in the sales pipeline
+  const src = await leadSource(req.body);
   const enq = await db.one(
-    "INSERT INTO enquiries (name, email, phone, service, message, page, ip, status, follow_up_on) VALUES ($1, $2, $3, 'Strategy call', $4, '/book', $5, 'new', $6) RETURNING id",
-    [d.name, d.email, d.phone, `Booked a ${s.booking.minutes}-minute call for ${dateTime(b.starts_at)} (UK time).${d.company ? `\nCompany: ${d.company}` : ''}${d.topic ? `\n\n${d.topic}` : ''}`, clientIp(req), londonDate(at)]);
+    "INSERT INTO enquiries (name, email, phone, service, message, page, ip, status, follow_up_on, source, utm, referred_by) VALUES ($1, $2, $3, 'Strategy call', $4, '/book', $5, 'new', $6, $7, $8, $9) RETURNING id",
+    [d.name, d.email, d.phone, `Booked a ${s.booking.minutes}-minute call for ${dateTime(b.starts_at)} (UK time).${d.company ? `\nCompany: ${d.company}` : ''}${d.topic ? `\n\n${d.topic}` : ''}`, clientIp(req), londonDate(at),
+      src.source, JSON.stringify(src.utm), src.referredBy]);
   await db.query('UPDATE bookings SET enquiry_id = $2 WHERE id = $1', [b.id, enq.id]);
   await audit({ ip: req.ip }, 'create', 'booking', b.id, `${d.name} booked a call for ${dateTime(b.starts_at)}`);
   // the visitor's confirmation: the page says whether it really went (sending may not be set up yet);

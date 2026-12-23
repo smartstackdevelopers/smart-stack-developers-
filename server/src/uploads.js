@@ -21,17 +21,19 @@ export const cvUpload = memory(4).single('cv');
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
 
-export async function saveImage(file) {
+// jpeg = for share images: LinkedIn and some apps do not show WebP previews
+export async function saveImage(file, { jpeg = false } = {}) {
   if (!file) throw bad('Choose an image to upload', { file: 'Required' });
   if (!IMAGE_TYPES.includes(file.mimetype)) throw bad('Use a JPG, PNG, WebP, GIF or AVIF image', { file: 'Unsupported type' });
   let img;
   try {
     img = sharp(file.buffer, { failOn: 'error' }).rotate().resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true });
   } catch { throw bad('That file is not a readable image', { file: 'Unreadable' }); }
-  const { data, info } = await img.webp({ quality: 78 }).toBuffer({ resolveWithObject: true }).catch(() => { throw bad('That file is not a readable image', { file: 'Unreadable' }); });
-  const name = `${Date.now().toString(36)}-${randomBytes(6).toString('hex')}.webp`;
+  const out = jpeg ? img.flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }) : img.webp({ quality: 78 });
+  const { data, info } = await out.toBuffer({ resolveWithObject: true }).catch(() => { throw bad('That file is not a readable image', { file: 'Unreadable' }); });
+  const name = `${Date.now().toString(36)}-${randomBytes(6).toString('hex')}.${jpeg ? 'jpg' : 'webp'}`;
   await writeFile(join(IMAGE_DIR, name), data);
-  return { file: name, mime: 'image/webp', size: data.length, width: info.width, height: info.height };
+  return { file: name, mime: jpeg ? 'image/jpeg' : 'image/webp', size: data.length, width: info.width, height: info.height };
 }
 
 // first bytes of PDF, DOCX (zip) and DOC (OLE) files

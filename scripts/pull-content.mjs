@@ -20,16 +20,21 @@ try {
   const bodies = {};
   for (const p of posts) {
     const f = await get(`/public/posts/${encodeURIComponent(p.slug)}`);
-    bodies[p.slug] = { seoTitle: f.seoTitle, desc: f.desc, body: f.body, faqs: f.faqs, updated: f.updated };
+    bodies[p.slug] = { seoTitle: f.seoTitle, desc: f.desc, body: f.body, faqs: f.faqs, updated: f.updated, ...(f.share ? { share: f.share } : {}) };
   }
   // full project details (challenge, solution, results, gallery) for the project pages
   const full = await Promise.all(projects.map((p) => get(`/public/projects/${encodeURIComponent(p.slug)}`)));
   const jobsFull = await Promise.all(jobs.map((j) => get(`/public/jobs/${encodeURIComponent(j.slug)}`)));
   // the policy texts edited in the admin (older APIs without them: the site's defaults are used)
   const legal = await get('/public/legal').catch(() => ({}));
-  await writeFile(new URL('snapshot.json', dir), `${JSON.stringify({ posts, projects: full, jobs: jobsFull, settings, legal }, null, 1)}\n`);
+  // service + city pages and events (older APIs without them: none)
+  const landingList = await get('/public/landing').catch(() => []);
+  const landing = await Promise.all(landingList.map((l) => get(`/public/landing/${encodeURIComponent(l.slug)}`)));
+  const eventList = await get('/public/events').catch(() => []);
+  const events = await Promise.all(eventList.map((e) => get(`/public/events/${encodeURIComponent(e.slug)}`).then(({ spotsLeft: _s, ...x }) => x)));
+  await writeFile(new URL('snapshot.json', dir), `${JSON.stringify({ posts, projects: full, jobs: jobsFull, settings, legal, landing, events }, null, 1)}\n`);
   await writeFile(new URL('bodies.json', dir), `${JSON.stringify(bodies)}\n`);
-  console.log(`content from ${API}: ${posts.length} guides, ${projects.length} projects, ${jobs.length} jobs`);
+  console.log(`content from ${API}: ${posts.length} guides, ${projects.length} projects, ${jobs.length} jobs, ${landing.length} city pages, ${events.length} events`);
 } catch (e) {
   await readFile(new URL('snapshot.json', dir)); // fails the build only if there is no saved copy at all
   console.warn(`content API not reached (${e.message}); building with the saved copy in src/data`);

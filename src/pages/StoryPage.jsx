@@ -4,7 +4,11 @@ import Proposal from '../components/Proposal';
 import { Crumbs } from '../components/Rich';
 import { Badge, Btn, CardCta, Pills, StoryCard } from '../components/ui';
 import Prose from '../components/Prose';
-import { LIVE, SERVICES, U, servicesOfStory } from '../data/content';
+import { CO, LIVE, SERVICES, U, servicesOfStory } from '../data/content';
+import { track } from '../data/visit';
+
+/* global __SITE_URL__ */
+const SITE_HOST = ((typeof __SITE_URL__ !== 'undefined' && __SITE_URL__) || 'https://smartstack-developers.vercel.app').replace(/^https?:\/\//, '');
 import { useLive, useLiveItem } from '../data/live';
 import NotFound, { PageLoading } from './NotFound';
 
@@ -38,7 +42,12 @@ export default function StoryPage() {
 
   return (
     <>
-      <section className="bg-navy pt-[120px] pb-16 text-white lg:pt-[136px]">
+      <section className="bg-navy pt-[120px] pb-16 text-white lg:pt-[136px] print:pt-0">
+        {/* only on paper: who made it and how to reach us */}
+        <div className="wrap mb-6 hidden items-center justify-between border-b-2 border-accent pb-4 print:flex">
+          <span className="flex items-center gap-3"><img src="/images/brand/logo-mark-160.png" alt="" width="40" height="44" /><b className="text-[18px]">{CO.name}</b></span>
+          <span className="text-right font-body text-[12px] leading-5">{CO.email} · {CO.phone}<br />{SITE_HOST}/success-stories/{s.slug}</span>
+        </div>
         <div className="wrap grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
           <div>
             <Crumbs items={[['Home', '/'], ['Success Stories', '/success-stories'], [name]]} />
@@ -51,6 +60,9 @@ export default function StoryPage() {
                 ? <Btn href={s.url} target="_blank" rel="noopener noreferrer" arrow>Visit the live site</Btn>
                 : <Btn to="/contact" arrow>Ask for a walkthrough</Btn>}
               <Btn to="/contact" variant="ghost">{live ? 'Start a similar project' : 'Build something like this'}</Btn>
+              <button type="button" onClick={() => { track('case_pdf'); window.print(); }} className="no-print inline-flex items-center gap-2 rounded-lg px-3 py-2 font-body text-[15px] font-semibold text-white/85 hover:text-white">
+                <Icon name="file" className="h-4 w-4" />Download PDF
+              </button>
             </div>
           </div>
           <div className="enter enter-4 relative aspect-[4/3] overflow-hidden bg-navy-2">

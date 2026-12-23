@@ -7,9 +7,11 @@ import { audit } from '../audit.js';
 import { jobCard, jobFull, postCard, postFull, projectCard, projectFull } from '../content.js';
 import { cvUpload, IMAGE_DIR, saveCv } from '../uploads.js';
 import { clean, clientIp, HttpError, limiter, notFound } from '../util.js';
-import { getSettings } from './settings.js';
+import { getSettings, publicSite } from './settings.js';
 import { config } from '../config.js';
 import { linkSig, sendMail } from '../mailer.js';
+import { enrollWelcome } from '../campaigns.js';
+import { leadSource } from '../leads.js';
 
 export const publicRoutes = Router();
 
@@ -56,7 +58,7 @@ publicRoutes.get('/jobs/:slug', async (req, res) => {
 publicRoutes.get('/settings', async (_req, res) => {
   const s = await getSettings();
   cache(res, 120);
-  res.json({ company: s.company, careers: { open: s.careers.open, intro: s.careers.intro } });
+  res.json({ company: s.company, careers: { open: s.careers.open, intro: s.careers.intro }, site: publicSite(s) });
 });
 
 // Privacy, Cookie and Security policy texts edited in the admin (empty = the site's default)
@@ -87,9 +89,10 @@ publicRoutes.post('/enquiries', async (req, res) => {
     nda: { type: 'bool' },
     page: { type: 'text', max: 200 },
   });
+  const src = await leadSource(req.body);
   const r = await db.one(
-    'INSERT INTO enquiries (name, email, phone, service, budget, message, nda, page, ip) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id',
-    [d.name, d.email, d.phone, d.service, d.budget, d.message, d.nda, d.page, ip],
+    'INSERT INTO enquiries (name, email, phone, service, budget, message, nda, page, ip, source, utm, referred_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
+    [d.name, d.email, d.phone, d.service, d.budget, d.message, d.nda, d.page, ip, src.source, JSON.stringify(src.utm), src.referredBy],
   );
   res.status(201).json({ ok: true, id: r.id });
 });
@@ -184,7 +187,16 @@ publicRoutes.get('/c/:token', async (req, res) => {
       if (s.contact_id) await db.query('UPDATE contacts SET last_clicked_at = now() WHERE id = $1', [s.contact_id]);
     }
   } catch (e) { console.error('[clicks]', e.message); } // never stand between the reader and the page
-  res.set('Cache-Control', 'no-store').redirect(302, url);
+  // links to our own site say they came from an email, so an enquiry after the click shows "Email"
+  let to = url;
+  try {
+    const u = new URL(url);
+    if (u.hostname === new URL(config.siteUrl).hostname && !u.searchParams.has('utm_source')) {
+      u.searchParams.set('utm_source', 'email'); u.searchParams.set('utm_medium', 'email');
+      to = u.toString();
+    }
+  } catch { /* keep the link as it was */ }
+  res.set('Cache-Control', 'no-store').redirect(302, to);
 });
 
 /* ---------- newsletter sign-up from the website (double opt-in) ---------- */
@@ -197,12 +209,19 @@ publicRoutes.post('/subscribe', async (req, res) => {
   if (!signupLimit(`s:${ip}`) || !senderLimit(ip)) throw new HttpError(429, 'Too many sign-ups from here. Please try again later.');
   if (req.body?.website) return res.json({ ok: true }); // honeypot
   const d = clean(req.body, { email: { type: 'email', required: true }, name: { type: 'text', max: 100 }, page: { type: 'text', max: 200 } });
-  const done = () => res.json({ ok: true }); // same answer whatever happened, so the form never reveals who is on the list
+  await requestSubscription({ ...d, ip });
+  res.json({ ok: true }); // same answer whatever happened, so the form never reveals who is on the list
+});
+
+/* Asks someone to confirm they want the newsletter (also used by other forms with an
+   unticked "send me updates" box). Throws 429 when today's confirm emails are used up. */
+export async function requestSubscription({ email, name = '', page: from = '', ip = '' }) {
+  const d = { email, name, page: from };
   const old = await db.one('SELECT id, status FROM contacts WHERE email = $1', [d.email]);
   if (old && ['subscribed', 'bounced'].includes(old.status)) {
     // already on the list: just make sure they get the newsletter
     if (old.status === 'subscribed') await db.query("UPDATE contacts SET tags = CASE WHEN tags ? 'newsletter' THEN tags ELSE tags || '[\"newsletter\"]' END WHERE id = $1", [old.id]);
-    return done();
+    return;
   }
   const sentToday = Number((await db.one("SELECT count(*)::int AS n FROM contacts WHERE confirm_sent_at >= date_trunc('day', now())")).n);
   if (sentToday >= SIGNUPS_PER_DAY) throw new HttpError(429, 'Sign-ups are busy today. Please try again tomorrow.');
@@ -222,8 +241,7 @@ publicRoutes.post('/subscribe', async (req, res) => {
     if (e.status !== 409) console.error('[subscribe] confirm email failed:', e.message);
   }
   await audit({ ip }, 'create', 'contact', c.id, `${c.email} signed up for the newsletter (waiting for confirmation)`);
-  done();
-});
+}
 publicRoutes.get('/subscribe/confirm/:token', async (req, res) => {
   unsubHeaders(res);
   const c = /^[a-f0-9]{32}$/.test(req.params.token) ? await db.one('SELECT id FROM contacts WHERE confirm_token = $1', [req.params.token]) : null;
@@ -239,6 +257,7 @@ publicRoutes.post('/subscribe/confirm/:token', express.urlencoded({ extended: fa
     : null;
   if (!c) return res.status(404).send(unsubPage('Link not found', 'This link was already used or has expired. You can sign up again on our website.'));
   await audit({ ip: req.ip }, 'update', 'contact', c.id, `${c.email} confirmed the newsletter sign-up`);
+  await enrollWelcome(c.id).catch((e) => console.error('[welcome]', e.message));
   res.send(unsubPage('You are subscribed', 'Thank you. You will get our next update. Every email has a one-click unsubscribe link.'));
 });
 
@@ -246,7 +265,7 @@ publicRoutes.post('/subscribe/confirm/:token', express.urlencoded({ extended: fa
 export const mediaRoutes = Router();
 mediaRoutes.get('/:file', (req, res, next) => {
   const f = req.params.file;
-  if (!/^[a-z0-9]+-[a-f0-9]{12}\.webp$/.test(f)) return next(notFound());
+  if (!/^[a-z0-9]+-[a-f0-9]{12}\.(webp|jpg)$/.test(f)) return next(notFound());
   res.set('Cache-Control', 'public, max-age=31536000, immutable');
   res.set('Content-Security-Policy', "default-src 'none'");
   res.sendFile(join(IMAGE_DIR, f), (err) => err && next(notFound()));
