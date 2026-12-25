@@ -2,7 +2,7 @@
 
 Company website for Smart Stack Developers, built with React 19, Vite 6, Tailwind CSS v4 and React Router.
 
-Live: https://smartstack-developers.vercel.app
+Live: https://smartstackdevelopers.com
 
 ## Run locally
 

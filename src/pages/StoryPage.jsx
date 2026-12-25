@@ -8,7 +8,7 @@ import { CO, LIVE, SERVICES, U, servicesOfStory } from '../data/content';
 import { track } from '../data/visit';
 
 /* global __SITE_URL__ */
-const SITE_HOST = ((typeof __SITE_URL__ !== 'undefined' && __SITE_URL__) || 'https://smartstack-developers.vercel.app').replace(/^https?:\/\//, '');
+const SITE_HOST = ((typeof __SITE_URL__ !== 'undefined' && __SITE_URL__) || 'https://smartstackdevelopers.com').replace(/^https?:\/\//, '');
 import { useLive, useLiveItem } from '../data/live';
 import NotFound, { PageLoading } from './NotFound';
 

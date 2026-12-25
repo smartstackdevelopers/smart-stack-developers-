@@ -54,7 +54,7 @@ If it would help, I can share two or three ideas for {{company|your team}} on a 
 Best regards,
 [Your name]
 Smart Stack Developers
-https://smartstack-developers.vercel.app`,
+https://smartstackdevelopers.com`,
 };
 
 export default function Templates() {

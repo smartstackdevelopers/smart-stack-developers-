@@ -192,7 +192,7 @@ publicRoutes.get('/c/:token', async (req, res) => {
   const expected = okUrl && /^[a-f0-9]{24}$/.test(req.params.token) ? linkSig(req.params.token, url) : '';
   if (!expected || sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
     unsubHeaders(res);
-    return res.status(400).send(unsubPage('Link not valid', 'This link looks damaged. Please visit smartstack-developers.vercel.app instead.'));
+    return res.status(400).send(unsubPage('Link not valid', 'This link looks damaged. Please visit smartstackdevelopers.com instead.'));
   }
   try {
     const s = await db.one('UPDATE campaign_sends SET clicks = clicks + 1, clicked_at = coalesce(clicked_at, now()) WHERE token = $1 RETURNING id, contact_id', [req.params.token]);

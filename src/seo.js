@@ -8,7 +8,7 @@ import { LEGAL_PAGES } from './data/legal';
 // Absolute site address for canonical links, the sitemap and social cards.
 // On Vercel it follows the production domain, so it moves with the domain.
 /* global __SITE_URL__ */
-export const SITE = (typeof __SITE_URL__ !== 'undefined' && __SITE_URL__) || 'https://smartstack-developers.vercel.app';
+export const SITE = (typeof __SITE_URL__ !== 'undefined' && __SITE_URL__) || 'https://smartstackdevelopers.com';
 const OG = '/images/brand/og-image.jpg';
 const brand = ' | Smart Stack Developers';
 

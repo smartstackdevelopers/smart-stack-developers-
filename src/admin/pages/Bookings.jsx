@@ -61,7 +61,7 @@ export default function Bookings() {
         actions={<a href="/book" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-lg border border-[#d5dce6] bg-white px-4 text-[14px] font-semibold hover:bg-[#f3f6fa]">Open booking page ↗</a>} />
       <div className="mb-4"><Tabs value={when} onChange={(v) => { setWhen(v); setPage(1); }} items={[['upcoming', 'Upcoming'], ['past', 'Past']]} /></div>
       <Card pad={false}>
-        {error ? <LoadError error={error} retry={reload} /> : <Table columns={columns} rows={data?.rows} loading={loading} empty={<Empty icon="clock" title={when === 'past' ? 'No past calls' : 'No calls booked yet'}>Share the link smartstack-developers.vercel.app/book, or use the Book a call buttons on the site.</Empty>} />}
+        {error ? <LoadError error={error} retry={reload} /> : <Table columns={columns} rows={data?.rows} loading={loading} empty={<Empty icon="clock" title={when === 'past' ? 'No past calls' : 'No calls booked yet'}>Share the link smartstackdevelopers.com/book, or use the Book a call buttons on the site.</Empty>} />}
         {data && <Pager page={data.page} size={data.size} total={data.total} onPage={setPage} />}
       </Card>
     </>

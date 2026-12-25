@@ -36,7 +36,7 @@ export const config = {
   // behind nginx (and Vercel) the client address comes from X-Forwarded-For
   trustProxy: env.TRUST_PROXY || 'loopback',
   // public website address, used in unsubscribe links (they reach this API through the site)
-  siteUrl: (env.PUBLIC_SITE_URL || 'https://smartstack-developers.vercel.app').replace(/\/+$/, ''),
+  siteUrl: (env.PUBLIC_SITE_URL || 'https://smartstackdevelopers.com').replace(/\/+$/, ''),
   // encrypts stored secrets such as the mail app password (falls back to the session secret)
   dataKey: env.DATA_KEY || env.JWT_SECRET || '',
   // "json" = do not really send mail (tests and local trials); anything else = SMTP

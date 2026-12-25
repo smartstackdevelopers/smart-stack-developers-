@@ -93,7 +93,7 @@ function MailSettings() {
             <Input label="Seconds between emails" type="number" value={f.gapSeconds} onChange={num('gapSeconds')} error={err.gapSeconds} hint="30–60 looks like a person sending" />
             <TextArea className="sm:col-span-2" label="Footer (company name and address, required by law)" rows={2} value={f.footer} onChange={set('footer')} error={err.footer} />
             <TextArea className="sm:col-span-2" label="Signature (added under every campaign email)" rows={4} max={1000} value={f.signature} onChange={set('signature')} error={err.signature}
-              placeholder={'Your name\nBusiness Development, Smart Stack Developers\nsmartstack-developers.vercel.app'} hint="Placeholders like {{first_name}} work here too. Leave empty if your messages already end with your name." />
+              placeholder={'Your name\nBusiness Development, Smart Stack Developers\nsmartstackdevelopers.com'} hint="Placeholders like {{first_name}} work here too. Leave empty if your messages already end with your name." />
             <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
               <Toggle label="Show the logo" hint="Small logo and company name above the message" checked={!!f.showLogo} onChange={flag('showLogo')} />
               <Toggle label="Count link clicks" hint="Links pass through our site so you can see who clicked. Opens are never tracked." checked={f.trackClicks !== false} onChange={flag('trackClicks')} />

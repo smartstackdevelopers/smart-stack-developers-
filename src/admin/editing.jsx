@@ -256,7 +256,7 @@ export function TextEditor({ label, value, onChange, rows = 18, error, max }) {
 export function SearchPreview({ title, desc, path }) {
   return (
     <div className="rounded-lg border border-[#e3e8ef] bg-white p-4">
-      <p className="truncate text-[12px] text-[#4d5156]">smartstack-developers.vercel.app{path}</p>
+      <p className="truncate text-[12px] text-[#4d5156]">smartstackdevelopers.com{path}</p>
       <p className="mt-1 line-clamp-1 text-[18px] leading-[1.3] text-[#1a0dab]">{title || 'Page title'}</p>
       <p className="mt-1 line-clamp-2 text-[13px] leading-[1.5] text-[#4d5156]">{desc || 'Add a short description for search results.'}</p>
     </div>
