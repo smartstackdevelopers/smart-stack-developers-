@@ -12,7 +12,10 @@
     { "source": "/work", "destination": "/success-stories", "permanent": true },
     { "source": "/blog", "destination": "/insights", "permanent": true },
     { "source": "/blog/:slug", "destination": "/insights/:slug", "permanent": true },
-    { "source": "/enroll", "destination": "/careers", "permanent": true }
+    { "source": "/enroll", "destination": "/careers", "permanent": true },
+    { "source": "/chat", "destination": "/contact", "permanent": true },
+    { "source": "/smart-growth-blueprint", "destination": "/book", "permanent": true },
+    { "source": "/smart-growth-blueprint/:path*", "destination": "/book", "permanent": true }
   ],
   "rewrites": [
     {
